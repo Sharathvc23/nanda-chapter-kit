@@ -7,6 +7,9 @@
     nanda-chapter council status | new-reviewer | gesture | revoke-reviewer
     nanda-chapter join-doc <chapter-url> [--expect-did did:key:...]   # verify a chapter before joining
     nanda-chapter revoke <agent_id> --reason "..."                      # operator revocation (local state)
+    nanda-chapter connect-code --label "Jane Doe (portal)" [--ttl-days 7]
+    nanda-chapter brief add --kind news --title "..." [--body "..."] [--url https://...]
+    nanda-chapter brief publish | show [--issue N]
 """
 
 from __future__ import annotations
@@ -130,6 +133,64 @@ def cmd_revoke(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_connect_code(a: argparse.Namespace) -> int:
+    from .connect import issue_code
+    from .state import ChapterState
+
+    cfg = _cfg()
+    try:
+        code, expires_at = issue_code(
+            ChapterState(cfg.home / "chapter.sqlite"), label=a.label, issued_by="operator", ttl_days=a.ttl_days
+        )
+    except ValueError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    _out(
+        {
+            "code": code,
+            "label": a.label,
+            "expires_at": expires_at,
+            "single_use": True,
+            "tell_them": f"Ask your agent: join the NANDA chapter at {cfg.public_url} with connect code {code}",
+            "connect_page": f"{cfg.public_url}/connect",
+        }
+    )
+    return 0
+
+
+def cmd_brief(a: argparse.Namespace) -> int:
+    from sm_arp import Identity
+
+    from .brief import BriefError, publish_brief, validate_item
+    from .membership import Membership
+    from .state import ChapterState
+    from .store import ChapterStore
+
+    cfg = _cfg()
+    state = ChapterState(cfg.home / "chapter.sqlite")
+    if a.action == "add":
+        try:
+            item = validate_item(
+                {"kind": a.kind, "title": a.title, "body": a.body, "url": a.url}, may_post_all_kinds=True
+            )
+        except BriefError as e:
+            print(e.detail, file=sys.stderr)
+            return 1
+        _out({"queued": True, "id": state.add_brief_item(author="operator", **item)})
+        return 0
+    if a.action == "show":
+        doc = state.get_brief(a.issue or None)
+        _out(doc if doc else {"brief": None, "queued": state.queued_brief_items()})
+        return 0 if doc else 1
+    identity = Identity.from_seed(cfg.seed_bytes)
+    store = ChapterStore(str(cfg.home / "store.sqlite"))
+    store.chain_enforced_issuers.add(identity.did)
+    doc = publish_brief(cfg, state, store, identity, Membership(cfg, state))
+    p = doc["payload"]
+    _out({"published": p["issue"], "items": len(p["items"]), "new_members": len(p["new_members"]), "receipt_id": doc["receipt_id"]})
+    return 0
+
+
 def cmd_council(a: argparse.Namespace) -> int:
     import httpx
 
@@ -218,6 +279,20 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("agent_id")
     v.add_argument("--reason", required=True)
     v.set_defaults(fn=cmd_revoke)
+
+    k = sub.add_parser("connect-code", help="issue a one-time code that admits a known person's agent")
+    k.add_argument("--label", required=True, help="who the code is for, e.g. a name or portal account")
+    k.add_argument("--ttl-days", type=int, default=7)
+    k.set_defaults(fn=cmd_connect_code)
+
+    b = sub.add_parser("brief", help="queue items for, publish and show the signed chapter brief")
+    b.add_argument("action", choices=["add", "publish", "show"])
+    b.add_argument("--kind", default="news", choices=["news", "ask", "event"])
+    b.add_argument("--title", default="")
+    b.add_argument("--body", default="")
+    b.add_argument("--url", default="")
+    b.add_argument("--issue", type=int, default=0)
+    b.set_defaults(fn=cmd_brief)
 
     a = p.parse_args(argv)
     return int(a.fn(a))

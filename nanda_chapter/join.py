@@ -45,7 +45,12 @@ def build_join_document(cfg: ChapterConfig, identity: Identity, *, council_quoru
             "profile": {"method": "GET", "path": "/api/member/{agent_id}/profile", "auth": "none"},
             "feedback": {"method": "POST", "path": "/api/feedback", "auth": "signed"},
             "inbox": {"method": "GET", "path": "/api/inbox", "auth": "signed"},
+            "me": {"method": "GET", "path": "/api/me", "auth": "signed"},
             "listing": {"method": "POST", "path": "/api/me/listing", "auth": "signed", "body": ["listed"]},
+            "connect": {"method": "POST", "path": "/api/me/connect", "auth": "signed", "body": ["code"]},
+            "leave": {"method": "POST", "path": "/api/me/leave", "auth": "signed"},
+            "brief": {"method": "GET", "path": "/api/brief", "auth": "signed", "query": ["issue"]},
+            "brief_items": {"method": "POST", "path": "/api/brief/items", "auth": "signed", "body": ["kind", "title", "body", "url"]},
             "mailbox": {"method": "POST", "path": "/a2a/@{agent_id}", "auth": "optional"},
             "council": {"method": "GET", "path": "/api/council", "auth": "none"},
             "catalog": {"method": "GET", "path": "/.well-known/ai-catalog.json", "auth": "none"},
@@ -84,7 +89,8 @@ def build_join_document(cfg: ChapterConfig, identity: Identity, *, council_quoru
     return sign_join_document(payload, identity)
 
 
-def sign_join_document(payload: dict[str, Any], identity: Identity) -> dict[str, Any]:
+def sign_document(payload: dict[str, Any], identity: Identity) -> dict[str, Any]:
+    """Wrap ``payload`` in the chapter's signed envelope (Ed25519 over JCS(payload))."""
     sig = identity.sign(bytes(jcs.canonicalize(payload)))
     return {
         "payload": payload,
@@ -92,6 +98,25 @@ def sign_join_document(payload: dict[str, Any], identity: Identity) -> dict[str,
         "signed_at": now_iso(),
         "signature": base64.b64encode(sig).decode("ascii"),
     }
+
+
+sign_join_document = sign_document
+
+
+def verify_document(doc: dict[str, Any], *, expected_did: str | None = None) -> tuple[bool, str]:
+    """Verify any chapter-signed envelope offline: ``(ok, reason)``. Fails closed."""
+    payload = doc.get("payload") if isinstance(doc, dict) else None
+    signed_by = doc.get("signed_by") if isinstance(doc, dict) else None
+    sig_b64 = doc.get("signature") if isinstance(doc, dict) else None
+    if not isinstance(payload, dict) or not isinstance(signed_by, str) or not isinstance(sig_b64, str):
+        return False, "malformed"
+    try:
+        pubkey_from_did(signed_by).verify(base64.b64decode(sig_b64, validate=True), bytes(jcs.canonicalize(payload)))
+    except (InvalidSignature, ValueError, TypeError):
+        return False, "bad_signature"
+    if expected_did and signed_by != expected_did:
+        return False, "did_not_expected"
+    return True, "accepted"
 
 
 @dataclass(frozen=True)

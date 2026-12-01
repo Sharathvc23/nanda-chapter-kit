@@ -18,4 +18,4 @@ import os as _os
 # import-time instance in memory. This runs before any submodule imports sm_server.
 _os.environ.setdefault("SERVER_DB_PATH", ":memory:")
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

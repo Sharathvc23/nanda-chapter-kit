@@ -21,6 +21,23 @@ jobs:
       - run: ruff check nanda_chapter tests examples
       - run: python -m pytest tests/ -q
 
+  # The member side: the MCP join server, driven over stdio against a real
+  # chapter process (operator CLI included). Nothing mocked.
+  mcp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev]" -e "mcp-server[dev]"
+      - run: ruff check mcp-server
+      - run: python -m pytest mcp-server/tests -q
+
   # The kit is a NANDA chapter iff the umbrella's server conformance suite passes
   # against it. The suite lives in the private umbrella; this job needs a
   # read token for it (UMBRELLA_TOKEN) and is skipped on forks without one.
@@ -81,3 +98,130 @@ jobs:
         run: UMBRELLA=umbrella CHAPTER_URL="http://localhost:$CHAPTER_PORT" scripts/conformance.sh
       - if: always() && steps.gate.outputs.run == 'true'
         run: tail -n 50 kit.log || true
+
+  # ── Auto-deploy: every green push to main goes live ─────────────────
+  # Runs only after the tests, the MCP end-to-end suite and server conformance
+  # pass on that exact commit. Configure once (see README "Deploying"):
+  #   secret  RAILWAY_TOKEN     a Railway *project* token for the chapter's environment
+  #   var     RAILWAY_SERVICE   the Railway service name
+  #   var     CHAPTER_URL       the chapter's public https URL
+  #   var     CHAPTER_DID       the chapter's did:key (pinned: a deploy that changes it fails)
+  # Without them the job skips with a notice, so forks and fresh clones stay green.
+  deploy:
+    needs: [test, mcp, conformance]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.test.result == 'success' && needs.mcp.result == 'success' &&
+      (needs.conformance.result == 'success' || needs.conformance.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.CHAPTER_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is deployment configured?
+        id: gate
+        env:
+          HAVE_TOKEN: ${{ secrets.RAILWAY_TOKEN != '' }}
+          SERVICE: ${{ vars.RAILWAY_SERVICE }}
+          URL: ${{ vars.CHAPTER_URL }}
+        run: |
+          if [ "$HAVE_TOKEN" = "true" ] && [ -n "$SERVICE" ] && [ -n "$URL" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=deploy skipped::Set secret RAILWAY_TOKEN and variables RAILWAY_SERVICE, CHAPTER_URL (and CHAPTER_DID) to deploy main automatically."
+          fi
+      - if: steps.gate.outputs.run == 'true'
+        name: Stamp the build
+        run: |
+          printf '{"git_commit": "%s", "built_at": "%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > nanda_chapter/_build.json
+      - if: steps.gate.outputs.run == 'true'
+        name: Upload and build on Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          SERVICE: ${{ vars.RAILWAY_SERVICE }}
+        run: npx --yes @railway/cli@5.75.0 up --ci --service "$SERVICE"
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.gate.outputs.run == 'true'
+        name: Live smoke check (read-only)
+        env:
+          URL: ${{ vars.CHAPTER_URL }}
+          EXPECT_DID: ${{ vars.CHAPTER_DID }}
+        run: |
+          pip install -q ./mcp-server
+          python scripts/smoke_live.py --url "$URL" --commit "$GITHUB_SHA" --expect-did "$EXPECT_DID" --timeout 600
+
+  # ── Auto-publish: a version bump on main goes to PyPI ───────────────
+  # Trusted publishing (OIDC): no token in the repo. Register a pending
+  # publisher on pypi.org once per project: owner Sharathvc23, repo
+  # nanda-chapter-kit, workflow ci.yml, environment pypi.
+  # Then set repository variable PYPI_PUBLISH=true. Until then the job only
+  # reports what it would publish, so main stays green before PyPI is set up.
+  # A version already on PyPI is skipped, so ordinary merges publish nothing.
+  publish:
+    needs: [test, mcp]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: nanda-chapter-mcp, dir: mcp-server, tag: mcp-v }
+          - { project: nanda-chapter-kit, dir: ., tag: kit-v }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Needs publishing?
+        id: check
+        env:
+          PROJECT: ${{ matrix.project }}
+          DIR: ${{ matrix.dir }}
+          ENABLED: ${{ vars.PYPI_PUBLISH }}
+        run: |
+          VERSION=$(python -c "import tomllib,sys; print(tomllib.load(open(sys.argv[1]+'/pyproject.toml','rb'))['project']['version'])" "$DIR")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if grep -qE '@ *git\+' "$DIR/pyproject.toml"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=$PROJECT not published::It has a git dependency (sm-oversight), which PyPI rejects. It publishes automatically once that dependency is on PyPI."
+            exit 0
+          fi
+          STATUS=$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/$PROJECT/$VERSION/json")
+          if [ "$STATUS" = "200" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "$PROJECT $VERSION is already on PyPI"
+          elif [ "$ENABLED" != "true" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=$PROJECT $VERSION ready to publish::Register the PyPI trusted publisher (workflow ci.yml, environment pypi), then set repository variable PYPI_PUBLISH=true."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.run == 'true'
+        name: Build
+        run: |
+          pip install -q build
+          python -m build "${{ matrix.dir }}" --outdir dist
+      - if: steps.check.outputs.run == 'true'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+      - if: steps.check.outputs.run == 'true'
+        name: Tag the release
+        env:
+          TAG: ${{ matrix.tag }}${{ steps.check.outputs.version }}
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "$TAG"

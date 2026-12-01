@@ -105,6 +105,34 @@ class ChapterState:
                     role TEXT NOT NULL,            -- member | leader | admin
                     set_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS brief_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    kind TEXT NOT NULL,            -- news | ask | event
+                    title TEXT NOT NULL,
+                    body TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    author TEXT NOT NULL,          -- agent_id, or "operator"
+                    created_at TEXT NOT NULL,
+                    issue INTEGER                  -- NULL until published
+                );
+                CREATE TABLE IF NOT EXISTS briefs (
+                    issue INTEGER PRIMARY KEY,
+                    published_at TEXT NOT NULL,
+                    doc_json TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS brief_announced (
+                    agent_id TEXT PRIMARY KEY,     -- each new member is announced in exactly one issue
+                    issue INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS connect_codes (
+                    code_hash TEXT PRIMARY KEY,    -- sha256(code); the code itself is never stored
+                    label TEXT NOT NULL,           -- who the code was issued to (a person, a portal account)
+                    issued_by TEXT NOT NULL,
+                    issued_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    used_by TEXT,
+                    used_at TEXT
+                );
                 """
             )
 
@@ -274,3 +302,91 @@ class ChapterState:
                 "INSERT INTO roles(agent_id,role,set_at) VALUES(?,?,?) ON CONFLICT(agent_id) DO UPDATE SET role=excluded.role, set_at=excluded.set_at",
                 (agent_id, role, now_iso()),
             )
+
+    def unannounced_admitted(self) -> list[str]:
+        """Admitted agent ids no brief issue has announced yet, oldest admission first."""
+        return [
+            r[0]
+            for r in self._conn.execute(
+                "SELECT a.agent_id FROM admissions a LEFT JOIN brief_announced b ON a.agent_id=b.agent_id "
+                "WHERE a.status='admitted' AND b.agent_id IS NULL ORDER BY a.decided_at, a.agent_id"
+            )
+        ]
+
+    # ── brief ─────────────────────────────────────────────────────────
+    def add_brief_item(self, *, kind: str, title: str, body: str, url: str, author: str) -> int:
+        with self._lock, self._conn:
+            cur = self._conn.execute(
+                "INSERT INTO brief_items(kind,title,body,url,author,created_at) VALUES(?,?,?,?,?,?)",
+                (kind, title, body, url, author, now_iso()),
+            )
+            return int(cur.lastrowid)
+
+    def queued_brief_items(self) -> list[dict[str, Any]]:
+        return [
+            {"id": r[0], "kind": r[1], "title": r[2], "body": r[3], "url": r[4], "from": r[5], "created_at": r[6]}
+            for r in self._conn.execute(
+                "SELECT id,kind,title,body,url,author,created_at FROM brief_items WHERE issue IS NULL ORDER BY id"
+            )
+        ]
+
+    def queued_count_by(self, author: str) -> int:
+        return int(
+            self._conn.execute(
+                "SELECT COUNT(*) FROM brief_items WHERE issue IS NULL AND author=?", (author,)
+            ).fetchone()[0]
+        )
+
+    def last_brief(self) -> tuple[int, str] | None:
+        row = self._conn.execute("SELECT issue, published_at FROM briefs ORDER BY issue DESC LIMIT 1").fetchone()
+        return (int(row[0]), row[1]) if row else None
+
+    def save_brief(
+        self, issue: int, published_at: str, doc: dict[str, Any], item_ids: list[int], announced: list[str]
+    ) -> None:
+        with self._lock, self._conn:
+            self._conn.executemany(
+                "INSERT OR IGNORE INTO brief_announced(agent_id,issue) VALUES(?,?)", [(a, issue) for a in announced]
+            )
+            self._conn.execute(
+                "INSERT INTO briefs(issue,published_at,doc_json) VALUES(?,?,?)",
+                (issue, published_at, json.dumps(doc, sort_keys=True)),
+            )
+            if item_ids:
+                self._conn.execute(
+                    f"UPDATE brief_items SET issue=? WHERE id IN ({','.join('?' * len(item_ids))})",
+                    (issue, *item_ids),
+                )
+
+    def get_brief(self, issue: int | None = None) -> dict[str, Any] | None:
+        if issue is None:
+            row = self._conn.execute("SELECT doc_json FROM briefs ORDER BY issue DESC LIMIT 1").fetchone()
+        else:
+            row = self._conn.execute("SELECT doc_json FROM briefs WHERE issue=?", (issue,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    # ── connect codes ─────────────────────────────────────────────────
+    def add_connect_code(self, *, code_hash: str, label: str, issued_by: str, expires_at: str) -> None:
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO connect_codes(code_hash,label,issued_by,issued_at,expires_at) VALUES(?,?,?,?,?)",
+                (code_hash, label, issued_by, now_iso(), expires_at),
+            )
+
+    def redeem_connect_code(self, code_hash: str, agent_id: str, now: str) -> str | None:
+        """Atomically mark an unused, unexpired code used. Returns its label, or None."""
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT label FROM connect_codes WHERE code_hash=? AND used_by IS NULL AND expires_at > ?",
+                (code_hash, now),
+            ).fetchone()
+            if row is None:
+                return None
+            self._conn.execute(
+                "UPDATE connect_codes SET used_by=?, used_at=? WHERE code_hash=?", (agent_id, now, code_hash)
+            )
+            return str(row[0])
+
+    def connected_label(self, agent_id: str) -> str | None:
+        row = self._conn.execute("SELECT label FROM connect_codes WHERE used_by=?", (agent_id,)).fetchone()
+        return row[0] if row else None
