@@ -72,6 +72,10 @@ class ChapterConfig:
     # Custody: True when the seed on disk is encrypted under CHAPTER_SEED_PASSPHRASE.
     seed_encrypted: bool = False
     seed_b64: str = field(default="", repr=False)
+    # The chapter DID this deployment must have. Members pin it at join, so a
+    # deploy that came up with a different key (a lost volume, a wrong secret)
+    # must refuse to start rather than serve under a new identity.
+    expect_did: str = ""
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> ChapterConfig:
@@ -121,6 +125,7 @@ class ChapterConfig:
             council_revoked_reviewers=_split(e.get("COUNCIL_REVOKED_REVIEWERS")),
             seed_encrypted=encrypted,
             seed_b64=seed,
+            expect_did=e.get("CHAPTER_EXPECT_DID", "").strip(),
         )
 
     @property

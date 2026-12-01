@@ -86,6 +86,13 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
     store = store or ChapterStore(str(cfg.home / "store.sqlite"))
     state = state or ChapterState(cfg.home / "chapter.sqlite")
     identity = Identity.from_seed(cfg.seed_bytes)
+    if cfg.expect_did and identity.did != cfg.expect_did:
+        raise RuntimeError(
+            f"chapter key mismatch: this deployment derives {identity.did} but CHAPTER_EXPECT_DID is "
+            f"{cfg.expect_did}. Members pinned the expected DID; refusing to start under a new identity. "
+            "Check the CHAPTER_HOME volume and CHAPTER_SEED / CHAPTER_SEED_PASSPHRASE."
+        )
+    build = build_info()
     if isinstance(store, ChapterStore):
         store.chain_enforced_issuers.add(identity.did)
 
@@ -240,6 +247,8 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
                 "reads": cfg.rate_reads_per_min,
             },
             "kit_version": __version__,
+            "git_commit": build["git_commit"],
+            "built_at": build["built_at"],
         }
 
     @app.get("/api/version")
@@ -644,6 +653,25 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
     app.state.membership = membership
     app.state.identity = identity
     return app
+
+
+def build_info() -> dict[str, str]:
+    """Which commit is running, freshest source first; "unknown" when nothing says.
+
+    1. ``APP_GIT_COMMIT`` / ``APP_BUILD_TIMESTAMP`` set on the service;
+    2. ``_build.json`` written next to this module by the deploy job before upload;
+    3. ``RAILWAY_GIT_COMMIT_SHA`` (GitHub-connected Railway deploys only).
+    Never a guess: a confidently wrong commit makes a stalled deploy look healthy.
+    """
+    path = os.path.join(os.path.dirname(__file__), "_build.json")
+    baked: dict[str, Any] = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            loaded = json.load(f)
+        baked = loaded if isinstance(loaded, dict) else {}
+    commit = os.environ.get("APP_GIT_COMMIT") or baked.get("git_commit") or os.environ.get("RAILWAY_GIT_COMMIT_SHA") or "unknown"
+    built = os.environ.get("APP_BUILD_TIMESTAMP") or baked.get("built_at") or "unknown"
+    return {"git_commit": str(commit), "built_at": str(built)}
 
 
 def _html(text: str) -> str:

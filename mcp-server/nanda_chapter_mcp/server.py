@@ -7,6 +7,7 @@ that came from other people (brief items, inbox messages) is returned under a
 
 from __future__ import annotations
 
+import logging
 import sys
 from typing import Any
 
@@ -263,6 +264,7 @@ def main() -> None:
     if sys.argv[1:] in (["--version"], ["-V"]):
         print(f"nanda-chapter-mcp {__version__}")
         return
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # stderr stays readable; nothing goes to stdout
     build_server().run()
 
 

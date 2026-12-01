@@ -171,6 +171,41 @@ nanda-chapter index resolve     # the only proof a stranger can find you
 | `MAILBOX_ALLOW_ANONYMOUS` | `true` by default; `false` requires a signed sender. |
 | `COUNCIL_REVOKED_REVIEWERS` | Reviewer DIDs the operator has withdrawn trust from. |
 
+## Deploying
+
+Every push to `main` that passes the tests, the MCP end-to-end suite and server
+conformance deploys itself (`deploy` job in `.github/workflows/ci.yml`). The
+repo ships a `Dockerfile` and `railway.json`. The image runs as an unprivileged
+user, keeps all state under `/data`, and health-checks on `/health`.
+
+One-time setup on Railway:
+
+1. Create a service from this repo with a volume mounted at `/data`, and one
+   replica: the state is SQLite, which has a single writer.
+2. Set the service variables `CHAPTER_ID`, `CHAPTER_NAME`, `PUBLIC_URL`,
+   `CHAPTER_DOMAIN`, `ADMISSION_MODE`, `COUNCIL_REVIEWERS`, `COUNCIL_REQUIRED_M`,
+   and `CHAPTER_SEED_PASSPHRASE`, which encrypts the chapter key on the volume.
+3. After the first boot, read the chapter DID from `/health` and set it as
+   `CHAPTER_EXPECT_DID` on the service. From then on a deploy that comes up with
+   a different key (a lost volume, a wrong passphrase) refuses to start instead
+   of serving under a new identity that every member's pinned DID would reject.
+4. In GitHub, set the secret `RAILWAY_TOKEN` (a project token) and the variables
+   `RAILWAY_SERVICE`, `CHAPTER_URL` and `CHAPTER_DID`.
+
+Each deploy stamps the commit into the build, and `/health` reports it as
+`git_commit`. Then `scripts/smoke_live.py` waits until that commit is live and
+checks the DID, the encrypted seed, the signed join document and the public
+surfaces. The check is read-only on purpose. It never registers or posts,
+because test agents registered on production are how the old mesh grew ~1,100
+phantom members per chapter. Writes are proven in CI against an ephemeral
+chapter.
+
+Packages publish the same way. The `publish` job ships any version of
+`nanda-chapter-mcp` or `nanda-chapter-kit` not yet on PyPI through trusted
+publishing. It needs a pending publisher on pypi.org (workflow `ci.yml`,
+environment `pypi`) and the repository variable `PYPI_PUBLISH=true`. The kit
+waits until sm-oversight is on PyPI, because PyPI rejects git dependencies.
+
 ## What this composes
 
 | Primitive | Role here |
