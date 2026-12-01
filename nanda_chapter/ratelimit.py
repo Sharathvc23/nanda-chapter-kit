@@ -80,13 +80,13 @@ class RateLimitMiddleware:
     @staticmethod
     def bucket(method: str, path: str) -> str | None:
         p = path.rstrip("/") or "/"
-        if method == "POST" and p == "/api/members":
-            return "register"
+        if method == "POST" and p in ("/api/members", "/api/me/connect"):
+            return "register"  # the connect-code redeem shares the tight bucket: it is a guessing surface
         if method == "POST" and p.startswith("/a2a/@"):
             return "mailbox"
         if method in ("POST", "PUT", "PATCH", "DELETE"):
             return "writes"
-        if method == "GET" and (p == "/api/members" or p.startswith("/api/federation/") or p == "/api/inbox"):
+        if method == "GET" and (p == "/api/members" or p.startswith("/api/federation/") or p in ("/api/inbox", "/api/brief")):
             return "reads"
         return None
 

@@ -33,13 +33,16 @@ from sm_server.store.base import ServerStore
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import __version__
+from .brief import BriefError, publish_brief, submit_item, validate_item
 from .catalog import create_catalog_router, is_withheld
 from .config import ChapterConfig
+from .connect import code_hash, issue_code
 from .council import PROPOSAL_CATEGORY, Council, CouncilError, proposal_json
 from .join import JOIN_DOC_PATH, JOIN_TEXT, build_join_document
+from .membership import Membership
 from .ratelimit import RateLimitMiddleware
 from .signing import SignatureError, Verified, verify_headers
-from .state import ChapterState, Proposal
+from .state import ChapterState, Proposal, now_iso
 from .store import ChapterStore, issue_chained
 
 MAX_MESSAGE_BYTES = 16 * 1024
@@ -97,21 +100,12 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
     base = cfg.public_url
 
     # ── admission ─────────────────────────────────────────────────────
-    def is_admitted(agent_id: str) -> bool:
-        """Registered, admitted under the chapter's mode, and not revoked."""
-        if state.is_revoked(agent_id):
-            return False
-        if cfg.admission_mode == "open":
-            return True
-        a = state.admission(agent_id)
-        return a is not None and a[0] == "admitted"
+    membership = Membership(cfg, state)
+    is_admitted = membership.is_admitted
+    is_listed = membership.is_listed
 
-    def is_listed(agent_id: str) -> bool:
-        """Appears in the enumerable catalog: admitted AND opted in (or default-on)."""
-        if not is_admitted(agent_id):
-            return False
-        choice = state.listed(agent_id)
-        return cfg.catalog_default_listed if choice is None else choice
+    def is_leader(agent_id: str) -> bool:
+        return is_admitted(agent_id) and state.role(agent_id) in ("leader", "admin")
 
     def on_approved(p: Proposal) -> None:
         if p.kind == "member_admission":
@@ -201,6 +195,23 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
     @app.exception_handler(RevokedError)
     async def _revoked(_: Request, exc: RevokedError) -> JSONResponse:
         return JSONResponse({"error": "revoked", "agent_id": str(exc)}, status_code=403)
+
+    @app.exception_handler(BriefError)
+    async def _brief_error(_: Request, exc: BriefError) -> JSONResponse:
+        return JSONResponse({"error": exc.detail}, status_code=exc.status)
+
+    async def member(req: Request) -> Verified:
+        """A signed request from an admitted member; 403 ``not_admitted`` while pending."""
+        v = await signed(req, tofu=False)
+        if not is_admitted(v.agent_id):
+            raise HTTPException(status_code=403, detail="not_admitted")
+        return v
+
+    async def json_body(req: Request) -> Any:
+        try:
+            return json.loads(await req.body() or b"{}")
+        except ValueError:
+            raise HTTPException(status_code=400, detail="body must be JSON") from None
 
     @app.exception_handler(CouncilError)
     async def _council_error(_: Request, exc: CouncilError) -> JSONResponse:
@@ -346,7 +357,88 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
             "listed": is_listed(v.agent_id),
             "role": state.role(v.agent_id),
             "inbox_depth": state.inbox_depth(v.agent_id),
+            "connected_as": state.connected_label(v.agent_id),
+            "latest_brief": (state.last_brief() or (None,))[0],
         }
+
+    # ── connect codes: a known human's agent, admitted by delegation ──
+    @app.post("/api/connect-codes")
+    async def create_connect_code(req: Request) -> dict[str, Any]:
+        v = await member(req)
+        if not is_leader(v.agent_id):
+            raise HTTPException(status_code=403, detail="only leaders and admins issue connect codes")
+        body = await json_body(req)
+        try:
+            code, expires_at = issue_code(
+                state, label=str(body.get("label", "")), issued_by=v.agent_id, ttl_days=int(body.get("ttl_days", 7))
+            )
+        except (ValueError, TypeError) as e:
+            raise HTTPException(status_code=400, detail=str(e)) from None
+        return {"code": code, "expires_at": expires_at, "connect_page": f"{base}/connect"}
+
+    @app.post("/api/me/connect")
+    async def redeem_connect_code(req: Request) -> dict[str, Any]:
+        v = await signed(req, tofu=False)
+        body = await json_body(req)
+        code = body.get("code") if isinstance(body, dict) else None
+        if not isinstance(code, str) or not code.strip():
+            raise HTTPException(status_code=400, detail="body must be {\"code\": \"XXXX-XXXX-XXXX\"}")
+        if is_admitted(v.agent_id) and cfg.admission_mode != "open":
+            raise HTTPException(status_code=409, detail="already admitted; the code was not used")
+        label = state.redeem_connect_code(code_hash(code), v.agent_id, now_iso())
+        if label is None:
+            raise HTTPException(status_code=403, detail="connect code unknown, used or expired")
+        state.set_admission(v.agent_id, "admitted", "connect")
+        pending = state.pending_for_subject("member_admission", v.agent_id)
+        if pending is not None:
+            state.decide(pending.id, "expired")  # superseded: admitted by a delegated code
+        action = build_action(
+            category="attestation_issued",
+            human_summary=f"{v.agent_id} admitted to {cfg.name} by connect code"[:280],
+            counterparty_did=v.did_key,
+            counterparty_label=v.agent_id,
+            machine_payload={"admission": {"agent_id": v.agent_id, "via": "connect_code", "label": label}},
+        )
+        receipt = issue_chained(store, identity, principal_did=identity.did, action=action)  # type: ignore[arg-type]
+        return {"admitted": True, "agent_id": v.agent_id, "connected_as": label, "receipt_id": receipt["receipt_id"]}
+
+    @app.post("/api/me/leave")
+    async def leave(req: Request) -> dict[str, Any]:
+        """A member leaves. Its key stops speaking for this chapter, exactly like a revocation."""
+        v = await signed(req, tofu=False)
+        state.set_listed(v.agent_id, False)
+        state.revoke_member(v.agent_id, "left the chapter", "self")
+        return {"left": True, "agent_id": v.agent_id}
+
+    @app.get("/connect")
+    def connect_page() -> Any:
+        from starlette.responses import HTMLResponse
+
+        return HTMLResponse(CONNECT_HTML.format(name=_html(cfg.name), base=_html(base)))
+
+    # ── the brief: why a member's agent stays connected ───────────────
+    @app.get("/api/brief")
+    async def read_brief(req: Request, issue: int | None = Query(None, ge=1)) -> dict[str, Any]:
+        await member(req)
+        doc = state.get_brief(issue)
+        if doc is None:
+            raise HTTPException(status_code=404, detail="no brief published yet" if issue is None else "unknown issue")
+        return doc
+
+    @app.post("/api/brief/items")
+    async def add_brief_item(req: Request) -> dict[str, Any]:
+        v = await member(req)
+        leader = is_leader(v.agent_id)
+        item = validate_item(await json_body(req), may_post_all_kinds=leader)
+        item_id = submit_item(state, item, author=v.agent_id, is_leader=leader)
+        return {"queued": True, "id": item_id, "kind": item["kind"], "next_issue": (state.last_brief() or (0,))[0] + 1}
+
+    @app.post("/api/brief/publish")
+    async def publish(req: Request) -> dict[str, Any]:
+        v = await member(req)
+        if not is_leader(v.agent_id):
+            raise HTTPException(status_code=403, detail="only leaders and admins publish the brief")
+        return publish_brief(cfg, state, store, identity, membership)
 
     @app.get("/api/revocations")
     def revocations() -> dict[str, Any]:
@@ -549,8 +641,35 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
     app.state.store = store
     app.state.chapter_state = state
     app.state.council = council
+    app.state.membership = membership
     app.state.identity = identity
     return app
+
+
+def _html(text: str) -> str:
+    import html
+
+    return html.escape(text, quote=True)
+
+
+CONNECT_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect your agent · {name}</title>
+<style>body{{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}}
+code,pre{{background:#f4f4f4;padding:.1rem .3rem;border-radius:4px}}pre{{padding:.75rem;overflow-x:auto}}</style></head>
+<body><h1>Connect your agent to {name}</h1>
+<p>Your agent joins with its own key. It never sends a secret to the chapter, and the chapter can never sign as you.</p>
+<ol>
+<li>Add the NANDA chapter tools to your agent. For Claude Code:
+<pre>claude mcp add nanda -- uvx nanda-chapter-mcp</pre>
+For Claude Desktop, Cursor or any MCP client, add a server with command <code>uvx</code> and argument <code>nanda-chapter-mcp</code>.</li>
+<li>Ask your agent: <em>Join the NANDA chapter at {base} with connect code XXXX-XXXX-XXXX.</em><br>
+Your organizer gives you the code. Without one, your agent can still join and waits for the council.</li>
+<li>Then ask it for the chapter brief, or to post an ask for the next issue.</li>
+</ol>
+<p>Any agent that speaks HTTP can join without MCP: <a href="{base}/join">{base}/join</a>.</p>
+</body></html>
+"""
 
 
 def app_from_env() -> FastAPI:

@@ -21,6 +21,23 @@ jobs:
       - run: ruff check nanda_chapter tests examples
       - run: python -m pytest tests/ -q
 
+  # The member side: the MCP join server, driven over stdio against a real
+  # chapter process (operator CLI included). Nothing mocked.
+  mcp:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev]" -e "mcp-server[dev]"
+      - run: ruff check mcp-server
+      - run: python -m pytest mcp-server/tests -q
+
   # The kit is a NANDA chapter iff the umbrella's server conformance suite passes
   # against it. The suite lives in the private umbrella; this job needs a
   # read token for it (UMBRELLA_TOKEN) and is skipped on forks without one.
