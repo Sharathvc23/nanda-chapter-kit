@@ -1,0 +1,101 @@
+{
+  "about": "Recorded from a real NANDA Index v3 (local instance) and a real chapter/ runtime: signatures, tree head and inclusion proof are genuine.",
+  "member_name": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/fixture-member-d1b27c",
+  "naming": {
+    "chapter_name": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter",
+    "index_id": "urn:nanda-index:e2e-chapters",
+    "index_root": "root-1:uv69_vRw7K5RyYT7sbU6ztBQRFNlz4OxRiiYdPpZorLg",
+    "index_url": "http://127.0.0.1:8199",
+    "member_prefix": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/"
+  },
+  "resolve": {
+    "evidence": {
+      "anchor_type": "delegation",
+      "continuity": {
+        "mode": "genesis"
+      },
+      "expiry": "2026-12-05T03:23:22Z",
+      "grant": {
+        "expiry": "2026-12-05T03:23:22Z",
+        "owner": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter",
+        "scope": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/",
+        "subject": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/fixture-member-d1b27c",
+        "subject_key": "upxzG-4w9TB2YerHnmvDeSCr56JSpR-p8XgUMu0t-SG0"
+      },
+      "grant_sig": "PgHZ1FHwK3Q75ZuLkmSwf+f5O3or59fF37u4U2HgcO0FzwdVWwMLorPDaCoUvEgvbi1DUq9T9yj7PTEjfzNgDw==",
+      "id": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/fixture-member-d1b27c",
+      "intent": {
+        "audience": "urn:nanda-index:e2e-chapters",
+        "id": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/fixture-member-d1b27c",
+        "media_type": "application/json",
+        "next_hop": "http://127.0.0.1:7799/api/member/fixture-member-d1b27c/profile",
+        "nonce": "fJkW-Ju8dCpL1E1SPdNIgSE5BUnCLpIggQcDTWYCIZM",
+        "not_after": "2026-12-09T03:23:22Z",
+        "prev": null,
+        "subject_key": "upxzG-4w9TB2YerHnmvDeSCr56JSpR-p8XgUMu0t-SG0"
+      },
+      "intent_version": 2,
+      "owner": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter",
+      "owner_record_hash": "5c4461ed66394a90b5e91ebdaa7444b343410ff072f8ff2db05c0866f628690e",
+      "owner_seq": 1,
+      "scope": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/",
+      "subject_sig": "dogNqzt2aKPSEc9QSbxwV4RBhj1y+Ne9IKhahdJ7h1koUSDim/HmAa+2bUR9fNhz+ZS+lGv/GRQQv8MRlYbFCA=="
+    },
+    "inclusion_proof": [
+      "7b78f6ace5b06f7aae9ea4c7596b4d3eef3e81156aeea8fe5a529c1766c08d3b"
+    ],
+    "leaf_index": 4,
+    "record": {
+      "anchor": {
+        "proof_ref": "4bc14f68f30becbb0218e645d3e94ba5b78e1a3b1e4d48458ca0fe97f9535f9f",
+        "type": "delegation"
+      },
+      "expires_at": "2026-12-05T03:23:22Z",
+      "id": "urn:ai:key:ul26bM-7rQmx4k6aCz695aeaa3YbwJIhRbF1nuxIGGgw/chapter/members/fixture-member-d1b27c",
+      "issued_at": "2026-12-02T03:23:22Z",
+      "key_id": "root-1",
+      "media_type": "application/json",
+      "next_hop": "http://127.0.0.1:7799/api/member/fixture-member-d1b27c/profile",
+      "prev": null,
+      "seq": 1,
+      "sig": "0R8Gr8dPVNhVAZsuHGwm7HzD8lEaDoczUIzv9ft+VRVFvExxQozdRFRYaM0ruu59lwObauARgIgZcpvUBt/RDA==",
+      "subject_key": "upxzG-4w9TB2YerHnmvDeSCr56JSpR-p8XgUMu0t-SG0"
+    },
+    "sth": {
+      "key_id": "root-1",
+      "root_hash": "84f6411d73f57ab52dff863f2058d0b47a5fbfa30bdc42e53844d62841d7b573",
+      "sig": "kEVmp7s++CqqFJoA3QUsjBcJ3/t2bBezX7PRkrXyh8NqVdByzeAtjaP8WAGEKj7XewOAdnMzepvyBZ0DUlOABw==",
+      "signed_time": null,
+      "timestamp": "2026-12-02T03:23:22Z",
+      "tree_size": 5
+    }
+  },
+  "well_known": {
+    "active_key_id": "root-1",
+    "index_id": "urn:nanda-index:e2e-chapters",
+    "keys": [
+      {
+        "key_id": "root-1",
+        "not_after": null,
+        "not_before": "2026-12-02T03:15:40Z",
+        "public_key": "uv69_vRw7K5RyYT7sbU6ztBQRFNlz4OxRiiYdPpZorLg"
+      }
+    ],
+    "log": {
+      "hash": "sha256",
+      "leaf_types": [
+        "record",
+        "key_rotation",
+        "withdrawal"
+      ],
+      "signature": "ed25519",
+      "tree": "rfc6962"
+    },
+    "public_account_publication": false,
+    "resolution_profiles": [
+      "known-subject-resolution-03/artifact-v1"
+    ],
+    "rotations": [],
+    "spec_version": "nanda-index-v3"
+  }
+}

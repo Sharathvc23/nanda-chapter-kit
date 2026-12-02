@@ -7,4 +7,4 @@ of the chapter (the join document, the brief) is verified against the chapter
 DID pinned on first join.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

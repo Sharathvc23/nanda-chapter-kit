@@ -37,6 +37,11 @@ class Membership:
     joined_at: str = field(default_factory=now_iso)
     status: str = "joined"  # joined | left
     last_read_issue: int = 0
+    # spec/0.8 naming: the chapter's naming block as verified at join (index pin
+    # included), and the member name this agent holds at that index, if any.
+    naming: dict[str, str] | None = None
+    member_name: str = ""
+    name_expires_at: str = ""
 
     def public_view(self) -> dict[str, object]:
         """Everything except the key."""
