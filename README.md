@@ -203,7 +203,8 @@ chapter.
 Packages publish the same way. The `publish` job ships any version of
 `nanda-chapter-mcp` or `nanda-chapter-kit` not yet on PyPI through trusted
 publishing. It needs a pending publisher on pypi.org (workflow `ci.yml`,
-environment `pypi`) and the repository variable `PYPI_PUBLISH=true`. The kit
+environment `pypi`). Then run the `ci` workflow by hand with `publish` ticked for the first
+release, or set the repository variable `PYPI_PUBLISH=true` to publish on every push. The kit
 waits until sm-oversight is on PyPI, because PyPI rejects git dependencies.
 
 ## What this composes

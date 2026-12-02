@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run the full pipeline by hand. With publish=true it also releases any version
+  # not yet on PyPI, which is how the first release goes out once the PyPI
+  # trusted publisher exists (no repository variable needed).
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish versions not yet on PyPI"
+        type: boolean
+        default: false
 
 jobs:
   test:
@@ -168,7 +177,9 @@ jobs:
   # A version already on PyPI is skipped, so ordinary merges publish nothing.
   publish:
     needs: [test, mcp]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -190,7 +201,9 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
           DIR: ${{ matrix.dir }}
-          ENABLED: ${{ vars.PYPI_PUBLISH }}
+          # Pushes publish once the repository variable is on; a manual run with
+          # publish=true is an explicit request and publishes regardless.
+          ENABLED: ${{ vars.PYPI_PUBLISH == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
         run: |
           VERSION=$(python -c "import tomllib,sys; print(tomllib.load(open(sys.argv[1]+'/pyproject.toml','rb'))['project']['version'])" "$DIR")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -205,7 +218,7 @@ jobs:
             echo "$PROJECT $VERSION is already on PyPI"
           elif [ "$ENABLED" != "true" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=$PROJECT $VERSION ready to publish::Register the PyPI trusted publisher (workflow ci.yml, environment pypi), then set repository variable PYPI_PUBLISH=true."
+            echo "::notice title=$PROJECT $VERSION ready to publish::Register the PyPI trusted publisher (workflow ci.yml, environment pypi), then run this workflow by hand with publish=true (or set repository variable PYPI_PUBLISH=true to publish on every push)."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
