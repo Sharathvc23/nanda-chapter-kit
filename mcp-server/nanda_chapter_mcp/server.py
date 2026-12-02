@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from . import __version__
+from . import naming as nm
 from .client import ChapterClient, ChapterError, agent_id_for, normalise_url
 from .memberships import Membership, MembershipBook
 from .wire import AgentKey
@@ -64,8 +65,44 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
         if len(active) == 1:
             return next(iter(active.values()))
         raise ToolError(
-            "no chapter joined yet; use join_chapter" if not active else f"several chapters joined; pass chapter_url, one of {sorted(active)}"
+            "no chapter joined yet; use join_chapter"
+            if not active
+            else f"several chapters joined; pass chapter_url, one of {sorted(active)}"
         )
+
+    def index_for(naming: dict[str, str]) -> nm.IndexClient:
+        return nm.IndexClient(naming, transport=transport)
+
+    def claim(m: Membership, c: ChapterClient) -> dict[str, Any]:
+        """spec/0.8 §N.3: fetch my grant, check it, and register (or renew) my name at the pinned index."""
+        if not m.naming:
+            return {"claimed": False, "why": "this chapter does not serve the naming profile"}
+        key, at = AgentKey.from_b64(m.seed_b64), nm.now()
+        out = c.call(key, m.agent_id, "GET", c.paths["name_grant"])
+        nm.check_grant(out, naming=m.naming, chapter_did=m.chapter_did, agent_id=m.agent_id, key=key, at=at)
+        idx = index_for(m.naming)
+        try:
+            idx.check_pin()
+            current = idx.resolve_verified(out["name"], at)
+            mine = current is not None and current[0]["subject_key"] == nm.multibase_of(key.public)
+            if mine and current is not None and nm.parse_ts(current[0]["expires_at"]) - at > nm.RENEW_BELOW:
+                rec, renewed = current[0], False
+            else:
+                hop = c.paths["profile"].replace("{agent_id}", m.agent_id)
+                rec = idx.register(key, name=out["name"], next_hop=c.base + hop, media_type="application/json", grant_out=out)
+                renewed = True
+        finally:
+            idx.close()
+        m.member_name, m.name_expires_at = rec["id"], rec["expires_at"]
+        book.put(m)
+        return {
+            "claimed": True,
+            "name": rec["id"],
+            "registered_now": renewed,
+            "record_expires_at": rec["expires_at"],
+            "membership_provable_until": out["grant"]["expiry"],
+            "renew": "call claim_chapter_name again within 2 days to keep the name provable",
+        }
 
     def guarded(fn: Any) -> Any:
         try:
@@ -96,6 +133,7 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
             try:
                 doc = c.fetch_join_document(expected_did=pinned or None)
                 p = doc["payload"]
+                naming_block, naming_refused = nm.naming_block(doc)
                 origins = (p.get("admission") or {}).get("origins") or ["sovereign"]
                 origin = "sovereign" if "sovereign" in origins else origins[0]
                 key = AgentKey.generate()
@@ -110,12 +148,21 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
                     name=name,
                     seed_b64=key.seed_b64,
                     did_key=key.did,
+                    naming=naming_block,
                 )
                 book.put(m)  # the key is saved before any further call, so a failure below loses nothing
                 connected: dict[str, Any] | None = None
                 if connect_code.strip():
                     connected = c.call(key, agent_id, "POST", c.paths["connect"], {"code": connect_code.strip()})
                 me = c.call(key, agent_id, "GET", c.paths["me"])
+                v3_name: dict[str, Any] | None = None
+                if naming_refused:
+                    v3_name = {"claimed": False, "why": f"naming refused: {naming_refused}"}
+                elif naming_block and me.get("admitted"):
+                    try:
+                        v3_name = claim(m, c)
+                    except (ChapterError, httpx.HTTPError) as e:  # the join stands; say exactly why the name did not
+                        v3_name = {"claimed": False, "why": str(e) or e.__class__.__name__, "retry": "claim_chapter_name"}
             finally:
                 c.close()
             return {
@@ -127,6 +174,7 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
                 "connected_as": (connected or {}).get("connected_as"),
                 "next": "read_chapter_brief" if me.get("admitted") else "wait for the council; check with chapter_status",
                 "admission_mode": (p.get("admission") or {}).get("mode"),
+                "v3_name": v3_name,
             }
 
         return guarded(run)
@@ -143,7 +191,16 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
             finally:
                 c.close()
             latest = me.get("latest_brief") or 0
-            return {"chapter": m.chapter_name or m.chapter_url, **me, "unread_brief": latest > m.last_read_issue}
+            name = None
+            if m.member_name:
+                left = nm.parse_ts(m.name_expires_at) - nm.now()
+                name = {"name": m.member_name, "expires_at": m.name_expires_at, "renew_due": left <= nm.RENEW_BELOW}
+            return {
+                "chapter": m.chapter_name or m.chapter_url,
+                **me,
+                "unread_brief": latest > m.last_read_issue,
+                "v3_name": name,
+            }
 
         return guarded(run)
 
@@ -230,6 +287,57 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
 
         return guarded(run)
 
+    @server.tool(**_ann(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True))
+    def claim_chapter_name(chapter_url: str = "") -> dict[str, Any]:
+        """Register (or renew) the NANDA Index name your chapter grants you: proof of membership anyone can check.
+
+        Your own key signs the registration; the chapter only signs the grant. Renews only when
+        less than 2 days remain. Call it every day or two to keep your membership provable.
+        """
+
+        def run() -> dict[str, Any]:
+            m = pick(chapter_url)
+            c = client_for(m.chapter_url)
+            try:
+                return claim(m, c)
+            finally:
+                c.close()
+
+        return guarded(run)
+
+    @server.tool(**_ann(readOnlyHint=True, openWorldHint=True))
+    def verify_chapter_member(member_name: str, index_url: str = "", index_id: str = "", index_root: str = "") -> dict[str, Any]:
+        """Check that a NANDA name (urn:ai:key:…/chapter/members/…) proves membership of that chapter.
+
+        Uses the index pinned by a chapter you joined, unless you pass index_url, index_id and
+        index_root yourself. Does not contact the chapter. The answer says what was and was not verified.
+        """
+
+        def run() -> dict[str, Any]:
+            if index_url or index_id or index_root:
+                if not (index_url and index_id and index_root):
+                    raise ChapterError("pass all of index_url, index_id and index_root, or none")
+                naming = {"index_url": index_url, "index_id": index_id, "index_root": index_root}
+            else:
+                pins = [m.naming for m in book.load().values() if m.naming]
+                owned = [n for n in pins if member_name.startswith(n["member_prefix"])]
+                distinct = {(n["index_url"], n["index_id"], n["index_root"]) for n in (owned or pins)}
+                if len(distinct) != 1:
+                    raise ChapterError(
+                        "no index pinned for this name: join its chapter, or pass index_url, index_id and index_root"
+                        if not distinct
+                        else "several indexes pinned; pass index_url, index_id and index_root"
+                    )
+                naming = dict(zip(("index_url", "index_id", "index_root"), next(iter(distinct))))
+            idx = index_for(naming)
+            try:
+                idx.check_pin()
+                return nm.verify_member(idx, member_name.strip(), nm.now())
+            finally:
+                idx.close()
+
+        return guarded(run)
+
     @server.tool(**_ann(readOnlyHint=True, openWorldHint=False))
     def list_chapter_memberships() -> dict[str, Any]:
         """The chapters this agent has joined or left, without any key material."""
@@ -246,15 +354,36 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
             if not confirm:
                 raise ChapterError("leaving is permanent; ask your human, then call again with confirm=true")
             m = pick(chapter_url)
+            key = AgentKey.from_b64(m.seed_b64)
+            withdrawn: dict[str, Any] | None = None
+            if m.member_name and m.naming:
+                # spec/0.8 "Leaving": withdraw the name while the key still exists. Whatever
+                # happens here, the name stops proving membership when its grant expires.
+                idx = index_for(m.naming)
+                try:
+                    current = idx.resolve_verified(m.member_name, nm.now())
+                    if current is None:
+                        withdrawn = {"withdrawn": False, "why": "no live record"}
+                    else:
+                        idx.withdraw(key, current[0], nm.now())
+                        withdrawn = {"withdrawn": True, "name": m.member_name}
+                except (ChapterError, httpx.HTTPError) as e:
+                    withdrawn = {
+                        "withdrawn": False,
+                        "why": str(e) or e.__class__.__name__,
+                        "note": "the name stops proving membership when its grant expires",
+                    }
+                finally:
+                    idx.close()
             c = client_for(m.chapter_url)
             try:
                 path = c.paths["leave"].replace("{agent_id}", m.agent_id)
-                res = c.call(AgentKey.from_b64(m.seed_b64), m.agent_id, "DELETE", path)
+                res = c.call(key, m.agent_id, "DELETE", path)
             finally:
                 c.close()
             m.status, m.seed_b64 = "left", ""
             book.put(m)
-            return res
+            return {**res, "v3_name": withdrawn}
 
         return guarded(run)
 

@@ -39,6 +39,8 @@ TOOLS = {
     "check_chapter_inbox",
     "list_chapter_memberships",
     "leave_chapter",
+    "claim_chapter_name",
+    "verify_chapter_member",
 }
 
 
@@ -71,7 +73,8 @@ def chapter(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]
     operator(home, "init", "--id", "e2e", "--name", "E2E Chapter", "--url", url, "--admission", "council", "--home", str(home))
     env_file = home / "chapter.env"
     env_file.write_text(
-        env_file.read_text().replace("COUNCIL_REVIEWERS=", f"COUNCIL_REVIEWERS={','.join(r.did for r in reviewers)}")
+        env_file.read_text()
+        .replace("COUNCIL_REVIEWERS=", f"COUNCIL_REVIEWERS={','.join(r.did for r in reviewers)}")
         .replace("COUNCIL_REQUIRED_M=1", "COUNCIL_REQUIRED_M=2")
     )
     proc = subprocess.Popen(
@@ -156,7 +159,9 @@ def test_member_journey(chapter: dict[str, Any], tmp_path: Path) -> None:
     # Jane opts into the directory and posts an ask; the organizer adds news and publishes
     assert jane.ok("set_directory_listing", listed=True)["listed"] is True
     assert jane.ok("post_chapter_ask", title="Looking for a robotics co-founder")["queued"] is True
-    operator(chapter["home"], "brief", "add", "--kind", "news", "--title", "Demo night Thursday", "--url", "https://example.org/demo")
+    operator(
+        chapter["home"], "brief", "add", "--kind", "news", "--title", "Demo night Thursday", "--url", "https://example.org/demo"
+    )
     published = operator(chapter["home"], "brief", "publish")
     assert published["published"] == 1 and published["items"] == 2
 

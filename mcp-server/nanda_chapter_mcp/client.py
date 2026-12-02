@@ -24,6 +24,8 @@ DEFAULT_PATHS = {
     "brief": "/api/brief",
     "brief_items": "/api/brief/items",
     "inbox": "/api/inbox",
+    "name_grant": "/api/me/name-grant",  # spec/0.8 §N.3
+    "profile": "/api/member/{agent_id}/profile",
 }
 
 
