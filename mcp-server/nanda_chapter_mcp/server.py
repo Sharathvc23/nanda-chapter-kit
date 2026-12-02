@@ -248,7 +248,8 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
             m = pick(chapter_url)
             c = client_for(m.chapter_url)
             try:
-                res = c.call(AgentKey.from_b64(m.seed_b64), m.agent_id, "POST", c.paths["leave"], {})
+                path = c.paths["leave"].replace("{agent_id}", m.agent_id)
+                res = c.call(AgentKey.from_b64(m.seed_b64), m.agent_id, "DELETE", path)
             finally:
                 c.close()
             m.status, m.seed_b64 = "left", ""

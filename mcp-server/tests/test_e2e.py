@@ -184,7 +184,7 @@ def test_member_journey(chapter: dict[str, Any], tmp_path: Path) -> None:
     # joining twice is refused; leaving needs confirmation, then is final
     assert "already a member" in jane.refused("join_chapter", chapter_url=chapter["url"], name="again")
     assert "confirm=true" in jane.refused("leave_chapter", chapter_url=chapter["url"])
-    assert jane.ok("leave_chapter", chapter_url=chapter["url"], confirm=True)["left"] is True
+    assert jane.ok("leave_chapter", chapter_url=chapter["url"], confirm=True)["removed"] is True
     saved = json.loads(book.read_text())["memberships"][chapter["url"]]
     assert saved["status"] == "left" and saved["seed_b64"] == ""
     assert "no chapter joined" in jane.refused("chapter_status")

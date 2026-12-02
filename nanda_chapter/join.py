@@ -32,6 +32,7 @@ def build_join_document(cfg: ChapterConfig, identity: Identity, *, council_quoru
     base = cfg.public_url
     payload: dict[str, Any] = {
         "version": JOIN_DOC_VERSION,
+        "profiles": ["core", "member"],
         "chapter_id": cfg.chapter_id,
         "name": cfg.name,
         "did": identity.did,
@@ -48,7 +49,7 @@ def build_join_document(cfg: ChapterConfig, identity: Identity, *, council_quoru
             "me": {"method": "GET", "path": "/api/me", "auth": "signed"},
             "listing": {"method": "POST", "path": "/api/me/listing", "auth": "signed", "body": ["listed"]},
             "connect": {"method": "POST", "path": "/api/me/connect", "auth": "signed", "body": ["code"]},
-            "leave": {"method": "POST", "path": "/api/me/leave", "auth": "signed"},
+            "leave": {"method": "DELETE", "path": "/api/members/{agent_id}", "auth": "signed"},
             "brief": {"method": "GET", "path": "/api/brief", "auth": "signed", "query": ["issue"]},
             "brief_items": {"method": "POST", "path": "/api/brief/items", "auth": "signed", "body": ["kind", "title", "body", "url"]},
             "mailbox": {"method": "POST", "path": "/a2a/@{agent_id}", "auth": "optional"},

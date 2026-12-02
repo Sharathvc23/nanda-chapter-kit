@@ -56,6 +56,9 @@ REPLACED_ROUTES = {
     ("GET", "/api/federation/{peer_id}/members"),
     ("POST", "/api/feedback"),
     ("GET", "/.well-known/nanda-agent.json"),
+    # Replaced by spec/0.7 §4.14 leaving: same route, but a revocation (the id stays
+    # burned, so nobody can re-register it under another key) and spec responses.
+    ("DELETE", "/api/members/{agent_id}"),
 }
 
 
@@ -257,6 +260,11 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
             "chapter_id": cfg.chapter_id,
             "protocol_versions": ["0.2", "0.3"],
             "preferred_version": "0.3",
+            # spec/0.7: the member surface, advertised as a capability. Versions are
+            # cumulative and this chapter still accepts v0.2-signed mutations, which
+            # v0.5 forbids, so it must not list "0.7".
+            "capabilities": {"member_surface": "0.7"},
+            "profiles": ["core", "member"],
             "a2ui_versions": ["0.9", "0.10"],
             "preferred_a2ui_version": "0.10",
             "arp_versions": ["0.1", "0.2"],
@@ -411,13 +419,21 @@ def create_app(cfg: ChapterConfig, store: ServerStore | None = None, state: Chap
         receipt = issue_chained(store, identity, principal_did=identity.did, action=action)  # type: ignore[arg-type]
         return {"admitted": True, "agent_id": v.agent_id, "connected_as": label, "receipt_id": receipt["receipt_id"]}
 
-    @app.post("/api/me/leave")
-    async def leave(req: Request) -> dict[str, Any]:
-        """A member leaves. Its key stops speaking for this chapter, exactly like a revocation."""
-        v = await signed(req, tofu=False)
-        state.set_listed(v.agent_id, False)
-        state.revoke_member(v.agent_id, "left the chapter", "self")
-        return {"left": True, "agent_id": v.agent_id}
+    @app.delete("/api/members/{agent_id}")
+    async def leave(agent_id: str, req: Request) -> Any:
+        """spec/0.7 §4.14: a member leaves, signed by itself (§4.11.1).
+
+        Final, like a revocation: the key stops speaking for this chapter and the id
+        stays burned, so nobody can re-register it under another key.
+        """
+        if store.get_member(agent_id) is None or state.is_revoked(agent_id):
+            raise HTTPException(status_code=404, detail="unknown agent")
+        v = await signed(req, tofu=False)  # a first-contact key has nothing to leave: 401, never a registration
+        if v.agent_id != agent_id:
+            return JSONResponse({"error": "actor_mismatch", "detail": "actor_mismatch", "field": "path"}, status_code=403)
+        state.set_listed(agent_id, False)
+        state.revoke_member(agent_id, "left the chapter", "self")
+        return {"agent_id": agent_id, "removed": True}
 
     @app.get("/connect")
     def connect_page() -> Any:

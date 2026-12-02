@@ -20,7 +20,7 @@ DEFAULT_PATHS = {
     "me": "/api/me",
     "listing": "/api/me/listing",
     "connect": "/api/me/connect",
-    "leave": "/api/me/leave",
+    "leave": "/api/members/{agent_id}",  # DELETE, spec/0.7 §4.14
     "brief": "/api/brief",
     "brief_items": "/api/brief/items",
     "inbox": "/api/inbox",
