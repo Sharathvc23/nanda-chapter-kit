@@ -176,7 +176,16 @@ def test_codes_are_stored_hashed_and_issued_by_leaders_only(council_client: Test
 
 def test_leave_is_final_and_public(open_client: TestClient) -> None:
     ada = joined(open_client, "ada")
-    assert post(open_client, ada, "/api/me/leave", {}).json() == {"left": True, "agent_id": ada.agent_id}
+    path = f"/api/members/{ada.agent_id}"
+    other = joined(open_client, "eve")
+    r = open_client.delete(path, headers=other.headers_v03("DELETE", path))
+    assert r.status_code == 403 and r.json()["error"] == "actor_mismatch"  # spec/0.2 §4.11.1
+    stranger = make_agent("stranger")
+    assert open_client.delete(path, headers=stranger.headers_v03("DELETE", path)).status_code == 401
+    assert stranger.agent_id not in {m.agent_id for m in open_client.app.state.store.list_members(1000)}
+    r = open_client.delete(path, headers=ada.headers_v03("DELETE", path))
+    assert r.json() == {"agent_id": ada.agent_id, "removed": True}
+    assert open_client.delete(path, headers=ada.headers_v03("DELETE", path)).status_code == 404
     assert get(open_client, ada, "/api/me").status_code == 403
     assert get(open_client, ada, "/api/brief").status_code == 403
     assert ada.agent_id in {r["agent_id"] for r in open_client.get("/api/revocations").json()["revoked"]}
