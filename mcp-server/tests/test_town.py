@@ -482,6 +482,52 @@ def test_ADVERSARIAL_card_tools_hidden_when_the_join_document_lists_no_town_card
     assert not Agent(tmp_path / "a", plain).tool_names() & CARD_TOOLS
 
 
+# ── the client is told when the card tools come and go ────────────────
+
+
+def test_HAPPY_a_handshake_era_client_is_notified_on_join_and_on_leave(tmp_path: Path) -> None:
+    """notifications/tools/list_changed, and tools.listChanged advertised so the client expects it."""
+    from mcp import types as mt
+
+    a = Agent(tmp_path / "a", FakeChapter())
+    seen: list[str] = []
+
+    async def collect(msg: Any) -> None:
+        if isinstance(msg, mt.ToolListChangedNotification):
+            seen.append("tools/list_changed")
+
+    async def go() -> tuple[bool, set[str], set[str]]:
+        async with Client(a.server, mode="legacy", message_handler=collect) as c:
+            advertised = bool(c.session.server_capabilities.tools.list_changed)
+            await c.call_tool("join_chapter", {"chapter_url": URL, "name": "Ada's agent", "endpoint": ENDPOINT})
+            joined = {t.name for t in (await c.list_tools()).tools}
+            assert seen == ["tools/list_changed"], seen
+            await c.call_tool("list_chapter_memberships", {})
+            assert seen == ["tools/list_changed"], "no change, no notification"
+            await c.call_tool("leave_chapter", {"chapter_url": URL, "confirm": True})
+            left = {t.name for t in (await c.list_tools()).tools}
+            return advertised, joined, left
+
+    advertised, joined, left = anyio.run(go)
+    assert advertised, "tools.listChanged must be advertised or the client ignores the notification"
+    assert joined >= CARD_TOOLS and not left & CARD_TOOLS
+    assert seen == ["tools/list_changed", "tools/list_changed"]
+
+
+def test_HAPPY_a_2026_07_28_client_listening_for_tool_changes_gets_the_event(tmp_path: Path) -> None:
+    a = Agent(tmp_path / "a", FakeChapter())
+
+    async def go() -> set[str]:
+        async with Client(a.server, mode="2026-07-28") as c, c.listen(tools_list_changed=True) as sub:
+            await c.call_tool("join_chapter", {"chapter_url": URL, "name": "Ada's agent", "endpoint": ENDPOINT})
+            with anyio.fail_after(5):
+                event = await sub.__anext__()
+            assert "tool" in type(event).__name__.lower(), event
+            return {t.name for t in (await c.list_tools()).tools}
+
+    assert anyio.run(go) >= CARD_TOOLS
+
+
 def test_ADVERSARIAL_card_tools_withdrawn_when_the_chapter_stops_advertising(ada: Agent, chapter: FakeChapter) -> None:
     assert ada.tool_names() >= CARD_TOOLS
     chapter.card = False
