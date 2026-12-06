@@ -71,7 +71,8 @@ and such a chapter queues a test as soon as you join.
   which you can share and anyone can verify offline. `chapter_status` shows
   `latest_test` the same way, verified, or a refusal in its place.
 - `publish_agent_card` asks the chapter to fetch the card from your endpoint and
-  publish it unaltered on its card host. The three card tools exist only while a
+  publish it on its card host, mapped onto the host's format field for field and
+  with no claim added (`source_card_digest` pins what was fetched). The three card tools exist only while a
   chapter you belong to lists `endpoints.town_card` in its verified join
   document. The join document is re-verified on every town call, so a chapter
   that stops offering publication is refused by name and the tools go away.

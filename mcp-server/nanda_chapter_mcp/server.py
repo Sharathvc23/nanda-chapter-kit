@@ -508,8 +508,10 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
     def publish_agent_card(chapter_url: str = "") -> dict[str, Any]:
         """Publish your agent's own A2A card on the chapter's card host (spec/0.9 town profile).
 
-        The chapter fetches the card from the https endpoint you registered at join and publishes it
-        unaltered, so anyone can read it at the returned card_url. It removes the card when you leave.
+        The chapter fetches the card from the https endpoint you registered at join and maps its own
+        fields (name, description, interface URL, skills, capabilities, provider) onto the card host's
+        format, adding no claim, so anyone can read it at the returned card_url. It removes the card
+        when you leave.
         """
 
         def run() -> dict[str, Any]:
