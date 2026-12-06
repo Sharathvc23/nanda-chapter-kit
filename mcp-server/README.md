@@ -76,6 +76,10 @@ and such a chapter queues a test as soon as you join.
   chapter you belong to lists `endpoints.town_card` in its verified join
   document. The join document is re-verified on every town call, so a chapter
   that stops offering publication is refused by name and the tools go away.
+  Whenever the set changes, the server tells the client so it re-reads
+  `tools/list`: `notifications/tools/list_changed` (with `tools.listChanged`
+  advertised) on handshake-era sessions, a `subscriptions/listen` event on
+  2026-07-28 sessions.
   The publication envelope is verified like a test result.
 - `read_chapter_observations` reads any chapter's signed observations of public
   NANDA Town 2 listings, optionally for one `subject` slug. A chapter you joined

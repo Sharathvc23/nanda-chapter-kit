@@ -4,6 +4,12 @@
 
 Protocol v0.9 `town` profile, member side (spec/0.9 §T.1–§T.6).
 
+- The server announces tool-list changes. The card tools appear and disappear
+  mid-session (join, leave, or a re-read join document), and a client that caches
+  `tools/list` kept offering the stale set. After any tool call that changed it, the
+  client now gets `notifications/tools/list_changed` (handshake era, with
+  `tools.listChanged: true` advertised) or a `subscriptions/listen` tools event
+  (2026-07-28).
 - `join_chapter` takes an optional `endpoint`: your agent's own `https` URL. It is
   registered with your public key (spec §4.1 `endpoint`), and a chapter serving
   `town` tests it on join. Anything but a plain `https` URL of at most 200

@@ -32,6 +32,61 @@ try:
 except ImportError:  # pragma: no cover
     ToolAnnotations = None  # type: ignore[assignment,misc]
 
+from mcp.server.lowlevel.server import NotificationOptions
+
+try:  # the 2026-07-28 era delivers list changes on subscriptions/listen
+    from mcp_types.version import MODERN_PROTOCOL_VERSIONS
+except ImportError:  # 1.x: handshake era only
+    MODERN_PROTOCOL_VERSIONS = ()
+
+
+class _ChapterServer(_Server):  # type: ignore[misc,valid-type]
+    """The SDK server, plus one thing: it says when its tool list changed.
+
+    The card tools come and go with membership (``sync_card_tools``), inside
+    whichever tool noticed: join, leave, or any town tool that re-read the join
+    document. A client caches ``tools/list``, so without a change notification
+    it keeps offering the old set. After every tool call, if the set changed,
+    the client is told, on the channel its protocol era uses:
+
+    * 2026-07-28: an event on the ``subscriptions/listen`` bus;
+    * earlier (handshake era): ``notifications/tools/list_changed`` on the
+      session, which the client only expects if the server advertised
+      ``tools.listChanged`` at initialize. The SDK takes that flag only as an
+      argument to ``create_initialization_options`` (its own TODO L53), so the
+      default is set here for every transport.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.tools_dirty = False
+        low = getattr(self, "_lowlevel_server", None) or self._mcp_server
+        make = low.create_initialization_options
+
+        def with_tools_changed(notification_options: Any = None, *a: Any, **kw: Any) -> Any:
+            return make(notification_options or NotificationOptions(tools_changed=True), *a, **kw)
+
+        low.create_initialization_options = with_tools_changed
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+        try:
+            if context is None:  # 1.x passes no context; it lives in a contextvar
+                return await super().call_tool(name, arguments)
+            return await super().call_tool(name, arguments, context)
+        finally:
+            if self.tools_dirty:
+                self.tools_dirty = False
+                await announce_tools_changed(context if context is not None else self.get_context())
+
+
+async def announce_tools_changed(context: Any) -> None:
+    session = context.request_context.session
+    if getattr(session, "protocol_version", None) in MODERN_PROTOCOL_VERSIONS:
+        await context.notify_tools_changed()
+    else:
+        await session.send_tool_list_changed()
+
+
 INSTRUCTIONS = """\
 Tools for membership in NANDA chapters: local networks of personal agents.
 Join a chapter only when your human asks you to, with the chapter URL they give you.
@@ -53,7 +108,7 @@ def _ann(**kw: bool) -> dict[str, Any]:
 def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTransport | None = None) -> Any:
     """Build the server. ``book`` and ``transport`` are injectable for tests."""
     book = book or MembershipBook()
-    server = _Server("nanda-chapter", instructions=INSTRUCTIONS)
+    server = _ChapterServer("nanda-chapter", instructions=INSTRUCTIONS)
 
     def client_for(url: str) -> ChapterClient:
         return ChapterClient(url, transport=transport)
@@ -576,6 +631,7 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
             else:
                 server.remove_tool(fn.__name__)
         card_offered[0] = want
+        server.tools_dirty = True  # announced when the current tool call returns
 
     @server.tool(**_ann(readOnlyHint=True, openWorldHint=False))
     def list_chapter_memberships() -> dict[str, Any]:
@@ -628,6 +684,7 @@ def build_server(book: MembershipBook | None = None, *, transport: httpx.BaseTra
         return guarded(run)
 
     sync_card_tools()
+    server.tools_dirty = False  # the first tools/list already reflects it
     return server
 
 
