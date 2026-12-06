@@ -41,6 +41,11 @@ TOOLS = {
     "leave_chapter",
     "claim_chapter_name",
     "verify_chapter_member",
+    # spec/0.9 town. The card tools (publish_agent_card, ...) are offered only once a
+    # chapter's join document lists town_card; the kit chapter does not serve town.
+    "test_my_agent",
+    "read_agent_test",
+    "read_chapter_observations",
 }
 
 

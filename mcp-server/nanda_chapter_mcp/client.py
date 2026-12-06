@@ -26,6 +26,11 @@ DEFAULT_PATHS = {
     "inbox": "/api/inbox",
     "name_grant": "/api/me/name-grant",  # spec/0.8 §N.3
     "profile": "/api/member/{agent_id}/profile",
+    # spec/0.9 town (§T.6). Offered only when the verified join document lists them.
+    "observations": "/api/town/observations",
+    "town_tests": "/api/town/tests",
+    "town_test": "/api/town/tests/{test_id}",
+    "town_card": "/api/town/card",
 }
 
 
@@ -87,11 +92,11 @@ class ChapterClient:
         return doc
 
     # ── registration: only the public key goes out ──────────────────
-    def register(self, key: AgentKey, *, agent_id: str, name: str, origin: str) -> dict[str, Any]:
-        r = self._http.post(
-            self.paths["register"],
-            json={"agent_id": agent_id, "name": name, "origin": origin, "public_key": key.public_b64},
-        )
+    def register(self, key: AgentKey, *, agent_id: str, name: str, origin: str, endpoint: str = "") -> dict[str, Any]:
+        body = {"agent_id": agent_id, "name": name, "origin": origin, "public_key": key.public_b64}
+        if endpoint:  # spec §4.1 `endpoint`: where the agent answers; spec/0.9 tests it
+            body["endpoint"] = endpoint
+        r = self._http.post(self.paths["register"], json=body)
         body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
         if r.status_code != 200 or not body.get("registered"):
             raise ChapterError(f"registration refused: {_detail(r)}")
@@ -110,6 +115,16 @@ class ChapterClient:
         if not isinstance(data, dict):
             raise ChapterError(f"{method} {path}: unexpected response")
         return data
+
+    def get_open(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        """An unsigned read of an open endpoint. The answer is untrusted until the caller verifies it."""
+        r = self._http.get(path, params=params)
+        if r.status_code >= 400:
+            raise ChapterError(f"GET {path} refused (HTTP {r.status_code}): {_detail(r)}")
+        try:
+            return r.json()
+        except ValueError:
+            raise ChapterError(f"GET {path}: the answer is not JSON") from None
 
     def verified_brief(self, key: AgentKey, agent_id: str, chapter_did: str, issue: int = 0) -> dict[str, Any]:
         path = self.paths["brief"] + (f"?issue={issue}" if issue else "")

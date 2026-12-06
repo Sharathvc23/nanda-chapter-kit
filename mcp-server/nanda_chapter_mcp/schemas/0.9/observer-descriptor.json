@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectnanda.org/schema/0.9/observer-descriptor.json",
+  "title": "NANDA chapter observer descriptor (spec/0.9 §T.2)",
+  "description": "Shape only. It cannot express that `signature` must verify over JCS(payload) with the key `signed_by` encodes, nor that the payload's `observer` must equal `signed_by`: those checks are the security and live in spec/0.9 §T.1 and the vectors. `region` is a declaration, never a measurement.",
+  "type": "object",
+  "required": [
+    "payload",
+    "signed_by",
+    "signature"
+  ],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "observer",
+        "chapter_url",
+        "region",
+        "region_source",
+        "source",
+        "policy",
+        "observations_url",
+        "issued_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "nanda-observer"
+        },
+        "version": {
+          "const": "0.1"
+        },
+        "observer": {
+          "$ref": "#/$defs/didKey"
+        },
+        "chapter_url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s?#]+$"
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "region_source": {
+          "enum": [
+            "platform",
+            "operator",
+            null
+          ]
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "name",
+            "records_url"
+          ],
+          "properties": {
+            "name": {
+              "const": "nanda-town-2"
+            },
+            "records_url": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "policy": {
+          "type": "object",
+          "required": [
+            "consent_required",
+            "probes",
+            "interval_seconds",
+            "timeout_ms",
+            "max_response_bytes",
+            "follows_redirects",
+            "private_addresses"
+          ],
+          "properties": {
+            "consent_required": {
+              "const": true
+            },
+            "probes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "a2a",
+                  "mcp",
+                  "http",
+                  "openapi"
+                ]
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "interval_seconds": {
+              "type": "integer",
+              "minimum": 60
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60000
+            },
+            "max_response_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4194304
+            },
+            "follows_redirects": {
+              "const": false
+            },
+            "private_addresses": {
+              "const": "refused"
+            }
+          }
+        },
+        "observations_url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s?#]+/api/town/observations$"
+        },
+        "issued_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "region": {
+                "const": null
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "region_source": {
+                "const": null
+              }
+            }
+          }
+        }
+      ]
+    },
+    "signed_by": {
+      "$ref": "#/$defs/didKey"
+    },
+    "signed_at": {
+      "$ref": "#/$defs/time"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "$defs": {
+    "didKey": {
+      "type": "string",
+      "pattern": "^did:key:z[1-9A-HJ-NP-Za-km-z]+$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

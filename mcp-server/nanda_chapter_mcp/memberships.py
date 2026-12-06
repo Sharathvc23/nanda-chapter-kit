@@ -42,6 +42,10 @@ class Membership:
     naming: dict[str, str] | None = None
     member_name: str = ""
     name_expires_at: str = ""
+    # spec/0.9 town: the town endpoints the verified join document listed (name -> path),
+    # refreshed on every town call; and the agent endpoint registered at join.
+    town: dict[str, str] | None = None
+    endpoint: str = ""
 
     def public_view(self) -> dict[str, object]:
         """Everything except the key."""
