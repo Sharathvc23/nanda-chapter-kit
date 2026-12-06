@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectnanda.org/schema/0.9/agent-test.json",
+  "title": "NANDA chapter agent-test result (spec/0.9 §T.4)",
+  "description": "Shape only. It cannot express that `signature` must verify over JCS(payload) with the key `signed_by` encodes, nor that the payload's `chapter` must equal `signed_by`: those checks are the security and live in spec/0.9 §T.1 and the vectors. `verdict` and `stages` are the harness's own vocabulary, copied unaltered, so they are strings here, not an enum.",
+  "type": "object",
+  "required": [
+    "payload",
+    "signed_by",
+    "signature"
+  ],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "test_id",
+        "chapter",
+        "member",
+        "member_key",
+        "target",
+        "harness",
+        "profile",
+        "evaluator",
+        "verdict",
+        "stages",
+        "bundle_digest",
+        "started_at",
+        "finished_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "nanda-agent-test"
+        },
+        "version": {
+          "const": "0.1"
+        },
+        "test_id": {
+          "type": "string",
+          "pattern": "^t-[0-9a-f]{16}$"
+        },
+        "chapter": {
+          "$ref": "#/$defs/didKey"
+        },
+        "member": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "member_key": {
+          "$ref": "#/$defs/didKey"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "harness": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "source"
+          ],
+          "properties": {
+            "name": {
+              "const": "nandatown"
+            },
+            "version": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          }
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evaluator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verdict": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "status",
+              "note"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 300
+              }
+            }
+          }
+        },
+        "bundle_digest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "started_at": {
+          "$ref": "#/$defs/time"
+        },
+        "finished_at": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "signed_by": {
+      "$ref": "#/$defs/didKey"
+    },
+    "signed_at": {
+      "$ref": "#/$defs/time"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "$defs": {
+    "didKey": {
+      "type": "string",
+      "pattern": "^did:key:z[1-9A-HJ-NP-Za-km-z]+$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectnanda.org/schema/0.9/observation.json",
+  "title": "NANDA chapter observation (spec/0.9 §T.3)",
+  "description": "Shape only. It cannot express that `signature` must verify over JCS(payload) with the key `signed_by` encodes, nor that the payload's `observer` must equal `signed_by`: those checks are the security and live in spec/0.9 §T.1 and the vectors. That a non-https or private target is `declined` is checkable offline only for IP-literal hosts; the vectors cover it.",
+  "type": "object",
+  "required": [
+    "payload",
+    "signed_by",
+    "signature"
+  ],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "id",
+        "observer",
+        "region",
+        "subject",
+        "probe",
+        "target",
+        "outcome",
+        "observed_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "nanda-observation"
+        },
+        "version": {
+          "const": "0.1"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^obs-[0-9]{1,12}$"
+        },
+        "observer": {
+          "$ref": "#/$defs/didKey"
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 64
+        },
+        "subject": {
+          "type": "object",
+          "required": [
+            "source",
+            "slug",
+            "fingerprint"
+          ],
+          "properties": {
+            "source": {
+              "const": "nanda-town-2"
+            },
+            "slug": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,99}$"
+            },
+            "fingerprint": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            }
+          }
+        },
+        "probe": {
+          "enum": [
+            "a2a",
+            "mcp",
+            "http",
+            "openapi"
+          ]
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "outcome": {
+          "type": "object",
+          "required": [
+            "state",
+            "status",
+            "latency_ms",
+            "problems"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "answered",
+                "auth_required",
+                "refused",
+                "no_answer",
+                "error",
+                "declined"
+              ]
+            },
+            "status": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 100,
+              "maximum": 599
+            },
+            "latency_ms": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "problems": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "card_digest": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/digest"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "card_signature": {
+              "enum": [
+                "verified",
+                "invalid",
+                "unverifiable",
+                "absent",
+                null
+              ]
+            }
+          }
+        },
+        "observed_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "probe": {
+                "const": "a2a"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "required": [
+                  "card_digest",
+                  "card_signature"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "properties": {
+                  "state": {
+                    "const": "declined"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "properties": {
+                  "status": {
+                    "const": null
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "signed_by": {
+      "$ref": "#/$defs/didKey"
+    },
+    "signed_at": {
+      "$ref": "#/$defs/time"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "$defs": {
+    "didKey": {
+      "type": "string",
+      "pattern": "^did:key:z[1-9A-HJ-NP-Za-km-z]+$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

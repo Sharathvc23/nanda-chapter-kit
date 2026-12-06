@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectnanda.org/schema/0.9/card-publication.json",
+  "title": "NANDA chapter card publication (spec/0.9 §T.5)",
+  "description": "Shape only. It cannot express that `signature` must verify over JCS(payload) with the key `signed_by` encodes, nor that the payload's `chapter` must equal `signed_by`: those checks are the security and live in spec/0.9 §T.1 and the vectors. That the published card is the member's own, unaltered apart from the host's mapping, is checked by fetching `card_url` and comparing; `source_card_digest` pins what was fetched.",
+  "type": "object",
+  "required": [
+    "payload",
+    "signed_by",
+    "signature"
+  ],
+  "properties": {
+    "payload": {
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "chapter",
+        "member",
+        "member_key",
+        "host",
+        "card_url",
+        "source_card_digest",
+        "published_at"
+      ],
+      "properties": {
+        "type": {
+          "const": "nanda-card-publication"
+        },
+        "version": {
+          "const": "0.1"
+        },
+        "chapter": {
+          "$ref": "#/$defs/didKey"
+        },
+        "member": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "member_key": {
+          "$ref": "#/$defs/didKey"
+        },
+        "host": {
+          "type": "string",
+          "pattern": "^https://[^\\s?#]+$"
+        },
+        "card_url": {
+          "type": "string",
+          "pattern": "^https://[^\\s?#]+\\.json$"
+        },
+        "source_card_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "published_at": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "signed_by": {
+      "$ref": "#/$defs/didKey"
+    },
+    "signed_at": {
+      "$ref": "#/$defs/time"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+    }
+  },
+  "$defs": {
+    "didKey": {
+      "type": "string",
+      "pattern": "^did:key:z[1-9A-HJ-NP-Za-km-z]+$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

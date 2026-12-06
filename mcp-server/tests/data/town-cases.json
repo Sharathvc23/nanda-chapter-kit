@@ -1,0 +1,538 @@
+{
+  "spec": "spec/0.9/protocol.md §T.1-§T.5",
+  "generated_by": "vectors/town/v09/_generate.py",
+  "chapter_did": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+  "valid": [
+    {
+      "name": "observer-descriptor",
+      "kind": "observer-descriptor",
+      "owner_field": "observer",
+      "signing_bytes_hex": "7b22636861707465725f75726c223a2268747470733a2f2f626179617265612e6578616d706c65222c226973737565645f6174223a22323032362d31322d30365430363a31333a33395a222c226f62736572766174696f6e735f75726c223a2268747470733a2f2f626179617265612e6578616d706c652f6170692f746f776e2f6f62736572766174696f6e73222c226f62736572766572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c22706f6c696379223a7b22636f6e73656e745f7265717569726564223a747275652c22666f6c6c6f77735f726564697265637473223a66616c73652c22696e74657276616c5f7365636f6e6473223a32313630302c226d61785f726573706f6e73655f6279746573223a3236323134342c22707269766174655f616464726573736573223a2272656675736564222c2270726f626573223a5b22613261222c226d6370222c2268747470222c226f70656e617069225d2c2274696d656f75745f6d73223a31303030307d2c22726567696f6e223a2275732d7765737432222c22726567696f6e5f736f75726365223a22706c6174666f726d222c22736f75726365223a7b226e616d65223a226e616e64612d746f776e2d32222c227265636f7264735f75726c223a2268747470733a2f2f6e616e64612d746f776e2d322e75702e7261696c7761792e6170702f6170692f746f776e2f7265636f726473227d2c2274797065223a226e616e64612d6f62736572766572222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observer",
+          "version": "0.1",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "chapter_url": "https://bayarea.example",
+          "region": "us-west2",
+          "region_source": "platform",
+          "source": {
+            "name": "nanda-town-2",
+            "records_url": "https://nanda-town-2.up.railway.app/api/town/records"
+          },
+          "policy": {
+            "consent_required": true,
+            "probes": [
+              "a2a",
+              "mcp",
+              "http",
+              "openapi"
+            ],
+            "interval_seconds": 21600,
+            "timeout_ms": 10000,
+            "max_response_bytes": 262144,
+            "follows_redirects": false,
+            "private_addresses": "refused"
+          },
+          "observations_url": "https://bayarea.example/api/town/observations",
+          "issued_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "9womS3fzJ0sdOhPj2Dopxudl+dhFh8RbV4yFAbQxZSio1WsR6ji2qkuEaR6rciPvFY63ZvkLOqCFkh1xVvXaCg=="
+      }
+    },
+    {
+      "name": "observation-a2a-answered",
+      "kind": "observation",
+      "owner_field": "observer",
+      "signing_bytes_hex": "7b226964223a226f62732d303030303030303031222c226f627365727665645f6174223a22323032362d31322d30365430363a31333a33395a222c226f62736572766572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c226f7574636f6d65223a7b22636172645f646967657374223a227368613235363a65356631346166636439666336356133393261616238373832663233666336383932373066343564316331396664323062393038356263336137326230303362222c22636172645f7369676e6174757265223a22616273656e74222c226c6174656e63795f6d73223a34312c2270726f626c656d73223a5b5d2c227374617465223a22616e737765726564222c22737461747573223a3230307d2c2270726f6265223a22613261222c22726567696f6e223a2275732d7765737432222c227375626a656374223a7b2266696e6765727072696e74223a227368613235363a61626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162222c22736c7567223a2271756f74652d6167656e74222c22736f75726365223a226e616e64612d746f776e2d32227d2c22746172676574223a2268747470733a2f2f71756f74652e6578616d706c652f2e77656c6c2d6b6e6f776e2f6167656e742d636172642e6a736f6e222c2274797065223a226e616e64612d6f62736572766174696f6e222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000001",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "a2a",
+          "target": "https://quote.example/.well-known/agent-card.json",
+          "outcome": {
+            "state": "answered",
+            "status": 200,
+            "latency_ms": 41,
+            "problems": [],
+            "card_digest": "sha256:e5f14afcd9fc65a392aab8782f23fc689270f45d1c19fd20b9085bc3a72b003b",
+            "card_signature": "absent"
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "WoD/qvHBXFJq1nVjsOrBYxzlZSAjx4LCQcWmbkhKsnoQWlpgUYFVOmWN25qYTUyg/zLYF3/vkEORwtYUoRT+Aw=="
+      }
+    },
+    {
+      "name": "observation-mcp-auth-required",
+      "kind": "observation",
+      "owner_field": "observer",
+      "signing_bytes_hex": "7b226964223a226f62732d303030303030303032222c226f627365727665645f6174223a22323032362d31322d30365430363a31333a33395a222c226f62736572766572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c226f7574636f6d65223a7b226c6174656e63795f6d73223a31322c2270726f626c656d73223a5b5d2c227374617465223a22617574685f7265717569726564222c22737461747573223a3430317d2c2270726f6265223a226d6370222c22726567696f6e223a2275732d7765737432222c227375626a656374223a7b2266696e6765727072696e74223a227368613235363a61626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162222c22736c7567223a2271756f74652d6167656e74222c22736f75726365223a226e616e64612d746f776e2d32227d2c22746172676574223a2268747470733a2f2f71756f74652e6578616d706c652f6d6370222c2274797065223a226e616e64612d6f62736572766174696f6e222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000002",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "mcp",
+          "target": "https://quote.example/mcp",
+          "outcome": {
+            "state": "auth_required",
+            "status": 401,
+            "latency_ms": 12,
+            "problems": []
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "6f8zPj0rpJRjx0mPfac7FPii3WshEhtpkWZ5F71AwBj7uf/p9FfjIdo56vt5dsN2xa5aNWhETlTjWhSxHauFDA=="
+      }
+    },
+    {
+      "name": "observation-private-target-declined",
+      "kind": "observation",
+      "owner_field": "observer",
+      "signing_bytes_hex": "7b226964223a226f62732d303030303030303033222c226f627365727665645f6174223a22323032362d31322d30365430363a31333a33395a222c226f62736572766572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c226f7574636f6d65223a7b226c6174656e63795f6d73223a6e756c6c2c2270726f626c656d73223a5b22707269766174655f61646472657373225d2c227374617465223a226465636c696e6564222c22737461747573223a6e756c6c7d2c2270726f6265223a2268747470222c22726567696f6e223a2275732d7765737432222c227375626a656374223a7b2266696e6765727072696e74223a227368613235363a61626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162222c22736c7567223a2271756f74652d6167656e74222c22736f75726365223a226e616e64612d746f776e2d32227d2c22746172676574223a2268747470733a2f2f31302e302e302e352f222c2274797065223a226e616e64612d6f62736572766174696f6e222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000003",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "http",
+          "target": "https://10.0.0.5/",
+          "outcome": {
+            "state": "declined",
+            "status": null,
+            "latency_ms": null,
+            "problems": [
+              "private_address"
+            ]
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "BZO4QGAvEauITwnSqEVxdvCrh1xKJBzTgBQEbkvFSTz6KP8S2QqHlo2PyIw5XnjiUZ+KJ/xriIhACya41Zj+Dg=="
+      }
+    },
+    {
+      "name": "observation-no-consent-declined",
+      "kind": "observation",
+      "owner_field": "observer",
+      "signing_bytes_hex": "7b226964223a226f62732d303030303030303034222c226f627365727665645f6174223a22323032362d31322d30365430363a31333a33395a222c226f62736572766572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c226f7574636f6d65223a7b22636172645f646967657374223a6e756c6c2c22636172645f7369676e6174757265223a6e756c6c2c226c6174656e63795f6d73223a6e756c6c2c2270726f626c656d73223a5b226e6f5f636f6e73656e74225d2c227374617465223a226465636c696e6564222c22737461747573223a6e756c6c7d2c2270726f6265223a22613261222c22726567696f6e223a2275732d7765737432222c227375626a656374223a7b2266696e6765727072696e74223a227368613235363a61626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162222c22736c7567223a22736879222c22736f75726365223a226e616e64612d746f776e2d32227d2c22746172676574223a2268747470733a2f2f7368792e6578616d706c652f636172642e6a736f6e222c2274797065223a226e616e64612d6f62736572766174696f6e222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000004",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "shy",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "a2a",
+          "target": "https://shy.example/card.json",
+          "outcome": {
+            "state": "declined",
+            "status": null,
+            "latency_ms": null,
+            "problems": [
+              "no_consent"
+            ],
+            "card_digest": null,
+            "card_signature": null
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "sCWGQ5Z5htWuub9cueiLWrhl2tG7RlLjDlekBKc17TRd1/S10Mrem1vaL6MgoNHLA0E9JKTsZqLHp5hXJ11WAg=="
+      }
+    },
+    {
+      "name": "agent-test-result",
+      "kind": "agent-test",
+      "owner_field": "chapter",
+      "signing_bytes_hex": "7b2262756e646c655f646967657374223a227368613235363a35653565356535653565356535653565356535653565356535653565356535653565356535653565356535653565356535653565356535653565356535653565222c2263686170746572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c226576616c7561746f72223a22706174682d302e33222c2266696e69736865645f6174223a22323032362d31322d30365430363a31333a33395a222c226861726e657373223a7b226e616d65223a226e616e6461746f776e222c22736f75726365223a226769742b68747470733a2f2f6769746875622e636f6d2f53686172617468766332332f6e616e6461746f776e4031373664376665666438323334623535633736653537353462346430376237343961353565373566222c2276657273696f6e223a22302e322e30227d2c226d656d626572223a226164612d316132623363222c226d656d6265725f6b6579223a226469643a6b65793a7a364d6b6b633234615748364c726a3462716a47337134317633536d6377394464684d7a344e6764724a376977347358222c2270726f66696c65223a226132612d6361706162696c6974792d66756c66696c6c6d656e7440302e33222c22737461676573223a5b7b226e616d65223a227265736f6c7574696f6e222c226e6f7465223a22222c22737461747573223a22706173736564227d2c7b226e616d65223a226167656e745f636172645f72657472696576616c222c226e6f7465223a226f627365727665642063617264207368613235363a64323331646532646332633735303064222c22737461747573223a22706173736564227d2c7b226e616d65223a2264657363726970746f725f636f6e73697374656e6379222c226e6f7465223a226e6f2070696e6e65642064696765737420746f20636f6d70617265222c22737461747573223a226e6f745f746573746564227d2c7b226e616d65223a2270726f746f636f6c5f696e766f636174696f6e222c226e6f7465223a227461736b207461736b2d3120737461746520636f6d706c65746564222c22737461747573223a22706173736564227d2c7b226e616d65223a2273656d616e7469635f726573756c74222c226e6f7465223a227468652066756c66696c6c6d656e74206172746966616374206973206e6f7420706172736561626c65222c22737461747573223a226661696c6564227d2c7b226e616d65223a226475706c69636174655f72657175657374222c226e6f7465223a226e6f742072656163686564222c22737461747573223a226e6f745f746573746564227d5d2c22737461727465645f6174223a22323032362d31322d30365430363a31333a33395a222c22746172676574223a2268747470733a2f2f71756f74652e6578616d706c652f222c22746573745f6964223a22742d30303030303030303030303030306131222c2274797065223a226e616e64612d6167656e742d74657374222c2276657264696374223a226661696c6564222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-agent-test",
+          "version": "0.1",
+          "test_id": "t-00000000000000a1",
+          "chapter": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "member": "ada-1a2b3c",
+          "member_key": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+          "target": "https://quote.example/",
+          "harness": {
+            "name": "nandatown",
+            "version": "0.2.0",
+            "source": "git+https://github.com/Sharathvc23/nandatown@176d7fefd8234b55c76e5754b4d07b749a55e75f"
+          },
+          "profile": "a2a-capability-fulfillment@0.3",
+          "evaluator": "path-0.3",
+          "verdict": "failed",
+          "stages": [
+            {
+              "name": "resolution",
+              "status": "passed",
+              "note": ""
+            },
+            {
+              "name": "agent_card_retrieval",
+              "status": "passed",
+              "note": "observed card sha256:d231de2dc2c7500d"
+            },
+            {
+              "name": "descriptor_consistency",
+              "status": "not_tested",
+              "note": "no pinned digest to compare"
+            },
+            {
+              "name": "protocol_invocation",
+              "status": "passed",
+              "note": "task task-1 state completed"
+            },
+            {
+              "name": "semantic_result",
+              "status": "failed",
+              "note": "the fulfillment artifact is not parseable"
+            },
+            {
+              "name": "duplicate_request",
+              "status": "not_tested",
+              "note": "not reached"
+            }
+          ],
+          "bundle_digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+          "started_at": "2026-12-06T06:13:39Z",
+          "finished_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "C4y6ZkoymtfLxKpAI9HkmWmfOJ+OPIw8qpQ0xRrm3UM0EPx93QPqez/a/oc8XHIoLJMXsD8OiY1uqff4qaYGDQ=="
+      }
+    },
+    {
+      "name": "card-publication",
+      "kind": "card-publication",
+      "owner_field": "chapter",
+      "signing_bytes_hex": "7b22636172645f75726c223a2268747470733a2f2f7365727665722d70726f64756374696f6e2d356139642e75702e7261696c7761792e6170702f706572736f6e616c2f626179617265612d636861707465722f6164612d3161326233632e6a736f6e222c2263686170746572223a226469643a6b65793a7a364d6b756a4c79443839524a4c345874646b6d4a345647674841613858486d703550747a6a5133586834624a6d714c222c22686f7374223a2268747470733a2f2f7365727665722d70726f64756374696f6e2d356139642e75702e7261696c7761792e617070222c226d656d626572223a226164612d316132623363222c226d656d6265725f6b6579223a226469643a6b65793a7a364d6b6b633234615748364c726a3462716a47337134317633536d6377394464684d7a344e6764724a376977347358222c227075626c69736865645f6174223a22323032362d31322d30365430363a31333a33395a222c22736f757263655f636172645f646967657374223a227368613235363a65356631346166636439666336356133393261616238373832663233666336383932373066343564316331396664323062393038356263336137326230303362222c2274797065223a226e616e64612d636172642d7075626c69636174696f6e222c2276657273696f6e223a22302e31227d",
+      "envelope": {
+        "payload": {
+          "type": "nanda-card-publication",
+          "version": "0.1",
+          "chapter": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "member": "ada-1a2b3c",
+          "member_key": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+          "host": "https://server-production-5a9d.up.railway.app",
+          "card_url": "https://server-production-5a9d.up.railway.app/personal/bayarea-chapter/ada-1a2b3c.json",
+          "source_card_digest": "sha256:e5f14afcd9fc65a392aab8782f23fc689270f45d1c19fd20b9085bc3a72b003b",
+          "published_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "CbDvvPaHsx9ruu+V5cwzHgiehbmbxcxRS6sk035bQMGRPuXeL2yg+uXEruJwiNIHbMKTWtCGQHYgG4OBIEpMAA=="
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "observation-outcome-edited",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000001",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "a2a",
+          "target": "https://quote.example/.well-known/agent-card.json",
+          "outcome": {
+            "state": "auth_required",
+            "status": 200,
+            "latency_ms": 41,
+            "problems": [],
+            "card_digest": "sha256:e5f14afcd9fc65a392aab8782f23fc689270f45d1c19fd20b9085bc3a72b003b",
+            "card_signature": "absent"
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "WoD/qvHBXFJq1nVjsOrBYxzlZSAjx4LCQcWmbkhKsnoQWlpgUYFVOmWN25qYTUyg/zLYF3/vkEORwtYUoRT+Aw=="
+      },
+      "reason": "bad_signature",
+      "why": "the outcome was changed after signing"
+    },
+    {
+      "name": "observation-signed-by-another-key",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000001",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "a2a",
+          "target": "https://quote.example/.well-known/agent-card.json",
+          "outcome": {
+            "state": "answered",
+            "status": 200,
+            "latency_ms": 41,
+            "problems": [],
+            "card_digest": "sha256:e5f14afcd9fc65a392aab8782f23fc689270f45d1c19fd20b9085bc3a72b003b",
+            "card_signature": "absent"
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkwbiX9wGtoF7TrG6uRKL6YfdcawhAQVtixrqSo3mpXCLe",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "8aauk67LjI8Z4BtZwbMbMwoftisl0kiJuT4/V3qg7S5gSATSarA2GHEl4nCbhwfGInDrfT2uMDLlv4HD1+JaAg=="
+      },
+      "reason": "owner_not_signer",
+      "why": "a valid signature, but not by the observer the payload names"
+    },
+    {
+      "name": "agent-test-non-did-key-signer",
+      "kind": "agent-test",
+      "owner_field": "chapter",
+      "envelope": {
+        "payload": {
+          "type": "nanda-agent-test",
+          "version": "0.1",
+          "test_id": "t-00000000000000a1",
+          "chapter": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "member": "ada-1a2b3c",
+          "member_key": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+          "target": "https://quote.example/",
+          "harness": {
+            "name": "nandatown",
+            "version": "0.2.0",
+            "source": "git+https://github.com/Sharathvc23/nandatown@176d7fefd8234b55c76e5754b4d07b749a55e75f"
+          },
+          "profile": "a2a-capability-fulfillment@0.3",
+          "evaluator": "path-0.3",
+          "verdict": "failed",
+          "stages": [
+            {
+              "name": "resolution",
+              "status": "passed",
+              "note": ""
+            },
+            {
+              "name": "agent_card_retrieval",
+              "status": "passed",
+              "note": "observed card sha256:d231de2dc2c7500d"
+            },
+            {
+              "name": "descriptor_consistency",
+              "status": "not_tested",
+              "note": "no pinned digest to compare"
+            },
+            {
+              "name": "protocol_invocation",
+              "status": "passed",
+              "note": "task task-1 state completed"
+            },
+            {
+              "name": "semantic_result",
+              "status": "failed",
+              "note": "the fulfillment artifact is not parseable"
+            },
+            {
+              "name": "duplicate_request",
+              "status": "not_tested",
+              "note": "not reached"
+            }
+          ],
+          "bundle_digest": "sha256:5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+          "started_at": "2026-12-06T06:13:39Z",
+          "finished_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:web:chapter.example",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "C4y6ZkoymtfLxKpAI9HkmWmfOJ+OPIw8qpQ0xRrm3UM0EPx93QPqez/a/oc8XHIoLJMXsD8OiY1uqff4qaYGDQ=="
+      },
+      "reason": "bad_signer",
+      "why": "only did:key signers are verifiable offline"
+    },
+    {
+      "name": "malformed",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": "x",
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signature": ""
+      },
+      "reason": "malformed_envelope",
+      "why": "payload is not an object"
+    },
+    {
+      "name": "observation-unknown-state",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000002",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "mcp",
+          "target": "https://quote.example/mcp",
+          "outcome": {
+            "state": "probably_fine",
+            "status": 401,
+            "latency_ms": 12,
+            "problems": []
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "phwyxdKA/TKluxXKz+RFEZ5FmQz6XV8r8gean4Ht76to02Rb4GEQzI9zQNFzZADgimVjqsqXQChlFVta5fsTAQ=="
+      },
+      "reason": "unknown_state",
+      "why": "outcome.state is not in the §T.3 vocabulary"
+    },
+    {
+      "name": "observation-private-target-probed",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000003",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "http",
+          "target": "https://10.0.0.5/",
+          "outcome": {
+            "state": "answered",
+            "status": 200,
+            "latency_ms": 3,
+            "problems": []
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "zHRVpLhPYVO7uTKY92bnmGtidhGLqS9trCllYq+2IvWbVIqJeMXDCsCepmLEil2xjPSls/gpimCeZrfJQSwQBw=="
+      },
+      "reason": "undeclined_forbidden_target",
+      "why": "a private-address target must be recorded as declined, never as probed"
+    },
+    {
+      "name": "observation-plain-http-probed",
+      "kind": "observation",
+      "owner_field": "observer",
+      "envelope": {
+        "payload": {
+          "type": "nanda-observation",
+          "version": "0.1",
+          "id": "obs-000000002",
+          "observer": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+          "region": "us-west2",
+          "subject": {
+            "source": "nanda-town-2",
+            "slug": "quote-agent",
+            "fingerprint": "sha256:abababababababababababababababababababababababababababababababab"
+          },
+          "probe": "mcp",
+          "target": "http://quote.example/mcp",
+          "outcome": {
+            "state": "auth_required",
+            "status": 401,
+            "latency_ms": 12,
+            "problems": []
+          },
+          "observed_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "YYNhOlY5FYBScRDdqZbQx7woWMaR1LCNnk5i7dEQO+Tt7ugMfCjs9Xc/5E0bSQqUCcwf65D+AKB7Axz4LpBfBw=="
+      },
+      "reason": "undeclined_forbidden_target",
+      "why": "a non-https target must be recorded as declined"
+    },
+    {
+      "name": "publication-signed-by-the-member",
+      "kind": "card-publication",
+      "owner_field": "chapter",
+      "envelope": {
+        "payload": {
+          "type": "nanda-card-publication",
+          "version": "0.1",
+          "chapter": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+          "member": "ada-1a2b3c",
+          "member_key": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+          "host": "https://server-production-5a9d.up.railway.app",
+          "card_url": "https://server-production-5a9d.up.railway.app/personal/bayarea-chapter/ada-1a2b3c.json",
+          "source_card_digest": "sha256:e5f14afcd9fc65a392aab8782f23fc689270f45d1c19fd20b9085bc3a72b003b",
+          "published_at": "2026-12-06T06:13:39Z"
+        },
+        "signed_by": "did:key:z6Mkkc24aWH6Lrj4bqjG3q41v3Smcw9DdhMz4NgdrJ7iw4sX",
+        "signed_at": "2026-12-06T06:13:39Z",
+        "signature": "ThSPPNH6DLWAMwkbunyj8V/FSnCf69gPkD/NKsGyuOZveduvc/7GSpRimEemCDWx2Thrt0a2wnE1dcTkCtJTCg=="
+      },
+      "reason": "not_pinned_chapter",
+      "why": "self-consistent, but signed by the member's own key: only the pinned chapter key issues a publication",
+      "expected_chapter": "did:key:z6MkujLyD89RJL4XtdkmJ4VGgHAa8XHmp5PtzjQ3Xh4bJmqL"
+    }
+  ]
+}
